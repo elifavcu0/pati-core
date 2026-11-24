@@ -22,7 +22,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
-        // Identity tablolarının yapılandırması için base çağrısı zorunludur
+        // Identity tablolarının yapılandırması için base çağrısı zorunludur. Identity tablolarının birincil anahtarlarını ve indekslerini kurar. Bu satır silinirse uygulama ayağa kalkarken hata verir.
         base.OnModelCreating(builder);
 
         // 1. VeterinarianService ara tablosu için Bileşik Anahtar (Composite Key)

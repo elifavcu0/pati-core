@@ -25,7 +25,7 @@ public class Service
     [Range(0, 100000, ErrorMessage = "Geçerli bir ücret giriniz.")]
     [Column(TypeName = "decimal(10,2)")]
     [Display(Name = "Ücret (₺)")]
-    public int Price { get; set; }
+    public decimal Price { get; set; }
 
     //Hangi kliniğe ait?
     [Required]

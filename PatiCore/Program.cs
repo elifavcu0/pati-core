@@ -61,5 +61,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// Başlangıç verilerini (Roller, Admin, Örnek Klinikler/Hekimler) yükle
+await DbInitializer.InitializeAsync(app.Services);
 
 app.Run();
