@@ -120,10 +120,13 @@ public class ClinicsController : Controller
 
         if (clinic == null) return NotFound();
 
+        ViewBag.HasAppointments = await _context.Appointments
+            .AnyAsync(a => a.Veterinarian!.ClinicId == id || a.Service!.ClinicId == id);
+
         return View(clinic);
     }
 
-    // DELETE (POST): Kliniği sil
+    // DELETE (POST): Kliniği ve bağlı hekim/hizmetleri tek seferde sil
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -135,16 +138,19 @@ public class ClinicsController : Controller
 
         if (clinic == null) return NotFound();
 
-        if (clinic.Veterinarians.Any() || clinic.Services.Any())
+        var hasAppointments = await _context.Appointments
+            .AnyAsync(a => a.Veterinarian!.ClinicId == id || a.Service!.ClinicId == id);
+
+        if (hasAppointments)
         {
-            TempData["Error"] = "Bu kliniğe bağlı veteriner hekimler veya hizmetler bulunduğu için silinemez. Önce bağlı kayıtları kaldırın.";
+            TempData["Error"] = "Bu kliniğe ait geçmiş veya aktif randevu kayıtları bulunduğu için silinemez.";
             return RedirectToAction(nameof(Index));
         }
 
         _context.Clinics.Remove(clinic);
         await _context.SaveChangesAsync();
 
-        TempData["Success"] = $"'{clinic.Name}' kliniği silindi.";
+        TempData["Success"] = $"'{clinic.Name}' kliniği ve bağlı tüm hekim/hizmet kayıtları silindi.";
         return RedirectToAction(nameof(Index));
     }
 }
