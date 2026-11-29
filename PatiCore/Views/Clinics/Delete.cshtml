@@ -1,0 +1,32 @@
+@model PatiCore.Models.Entities.Clinic
+@{
+    ViewData["Title"] = "Kliniği Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="fw-bold text-danger mb-3">Kliniği Silmek İstediğinize Emin Misiniz?</h4>
+                <p class="text-muted">Bu işlem geri alınamaz. Klinik bilgileri aşağıdaki gibidir:</p>
+
+                <dl class="row">
+                    <dt class="col-sm-4">Klinik Adı</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Name</dd>
+
+                    <dt class="col-sm-4">Adres</dt>
+                    <dd class="col-sm-8">@Model.Address</dd>
+
+                    <dt class="col-sm-4">Bağlı Kayıtlar</dt>
+                    <dd class="col-sm-8">@Model.Veterinarians.Count Hekim, @Model.Services.Count Hizmet</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" class="d-flex justify-content-end gap-2 mt-4">
+                    <input type="hidden" asp-for="Id" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

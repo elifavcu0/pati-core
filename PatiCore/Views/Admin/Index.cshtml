@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Admin Yönetim Paneli";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1">Admin Yönetim Paneli</h2>
+        <p class="text-muted mb-0">Klinikleri, hizmetleri, veteriner hekimleri ve randevu süreçlerini buradan
+            yönetebilirsiniz.</p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase small">Klinikler</h6>
+                    <h2 class="fw-bold text-primary mb-2">@ViewBag.ClinicCount</h2>
+                    <a asp-controller="Clinics" asp-action="Index" class="btn btn-sm btn-outline-primary">Klinikleri
+                        Yönet</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted text-uppercase small">Hizmetler</h6>
+                        <h2 class="fw-bold text-success mb-2">@ViewBag.ServiceCount</h2>
+                        <span class="badge bg-secondary">Sonraki Adım (7.2)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted text-uppercase small">Veteriner Hekimler</h6>
+                        <h2 class="fw-bold text-info mb-2">@ViewBag.VeterinarianCount</h2>
+                        <span class="badge bg-secondary">Sonraki Adım (7.3)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted text-uppercase small">Bekleyen Randevu / Kayıtlı Pati</h6>
+                        <h2 class="fw-bold text-warning mb-2">@ViewBag.PendingAppointmentCount / @ViewBag.PetCount</h2>
+                        <span class="text-muted small">Sistem özeti</span>
+                    </div>
+                </div>
+            </div>
+        </div>
