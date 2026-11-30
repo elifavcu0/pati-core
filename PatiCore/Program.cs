@@ -39,6 +39,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllersWithViews();
 
+var trCulture = new System.Globalization.CultureInfo("tr-TR");
+trCulture.NumberFormat.NumberDecimalSeparator = ".";
+trCulture.NumberFormat.CurrencyDecimalSeparator = ".";
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = trCulture;
+System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = trCulture;
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

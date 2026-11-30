@@ -1,0 +1,48 @@
+@model PatiCore.Models.Entities.Service
+@{
+    ViewData["Title"] = "Hizmet Detayı";
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h4 class="fw-bold text-primary mb-0">@Model.Name</h4>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Düzenle</a>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Listeye Dön</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Bağlı Klinik</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.Clinic?.Name</dd>
+
+            <dt class="col-sm-3">Açıklama</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)</dd>
+
+            <dt class="col-sm-3">Süre</dt>
+            <dd class="col-sm-9">@Model.DurationMinutes dakika</dd>
+
+            <dt class="col-sm-3">Ücret</dt>
+            <dd class="col-sm-9 text-success fw-bold">@Model.Price.ToString("N2") ₺</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-bold">
+        Bu Hizmeti Verebilen Veteriner Hekimler (@Model.VeterinarianServices.Count)
+    </div>
+    <ul class="list-group list-group-flush">
+        @if (!Model.VeterinarianServices.Any())
+        {
+            <li class="list-group-item text-muted">Bu hizmet henüz hiçbir hekime atanmamış.</li>
+        }
+        @foreach (var vs in Model.VeterinarianServices)
+        {
+            <li class="list-group-item">
+                <strong>@vs.Veterinarian?.FullName</strong>
+                <span class="text-muted small ms-2">(@vs.Veterinarian?.Specialization)</span>
+            </li>
+        }
+    </ul>
+</div>

@@ -1,0 +1,72 @@
+@model IEnumerable<PatiCore.Models.Entities.Service>
+@{
+    ViewData["Title"] = "Hizmet Yönetimi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold text-primary mb-0">Klinik Hizmetleri</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Hizmet Ekle</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="Index" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label fw-semibold">Kliniğe Göre Filtrele:</label>
+            </div>
+            <div class="col-md-4">
+                <select name="clinicId" asp-items="ViewBag.Clinics" class="form-select form-select-sm"
+                        onchange="this.form.submit()">
+                    <option value="">-- Tüm Klinikler --</option>
+                </select>
+            </div>
+            @if (ViewBag.SelectedClinicId != null)
+            {
+                <div class="col-auto">
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Filtreyi Temizle</a>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Klinik</th>
+                    <th>Hizmet Adı</th>
+                    <th>Süre</th>
+                    <th>Ücret</th>
+                    <th>Hekim Sayısı</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-primary border">@item.Clinic?.Name</span></td>
+                        <td>
+                            <div class="fw-semibold">@item.Name</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <small class="text-muted">@item.Description</small>
+                            }
+                        </td>
+                        <td>@item.DurationMinutes dk</td>
+                        <td class="fw-semibold text-success">@item.Price.ToString("N2") ₺</td>
+                        <td><span class="badge bg-info text-dark">@item.VeterinarianServices.Count Hekim</span></td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.Id"
+                               class="btn btn-sm btn-outline-secondary">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
