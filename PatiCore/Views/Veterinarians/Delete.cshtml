@@ -1,0 +1,48 @@
+@model PatiCore.Models.Entities.Veterinarian
+@{
+    ViewData["Title"] = "Veteriner Hekimi Sil";
+    bool hasAppointments = ViewBag.HasAppointments ?? false;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="fw-bold text-danger mb-3">Veteriner Hekimi Silmek İstediğinize Emin Misiniz?</h4>
+
+                @if (hasAppointments)
+                {
+                    <div class="alert alert-danger">
+                        Bu veteriner hekime ait geçmiş veya aktif <strong>randevu kayıtları</strong> bulunduğu için silme işlemi yapılamaz.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        Bu işlem hekimin profilini, hizmet eşleşmelerini, çalışma saatlerini ve <strong>sisteme giriş hesabını</strong> kalıcı olarak silecektir.
+                    </div>
+                }
+
+                <dl class="row">
+                    <dt class="col-sm-4">Ad Soyad</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.FullName</dd>
+
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.Clinic?.Name</dd>
+
+                    <dt class="col-sm-4">Uzmanlık</dt>
+                    <dd class="col-sm-8">@Model.Specialization</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" class="d-flex justify-content-end gap-2 mt-4">
+                    <input type="hidden" asp-for="Id" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    @if (!hasAppointments)
+                    {
+                        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

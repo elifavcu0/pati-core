@@ -44,89 +44,93 @@
                                 <li class="nav-item">
                                     <a class="nav-link" asp-controller="Services" asp-action="Index">Hizmetler</a>
                                 </li>
-                            }
-
-                            @if (User.IsInRole("Veteriner"))
-                            {
                                 <li class="nav-item">
-                                    <span class="nav-link text-info fw-semibold">[Hekim Paneli Hazırlanıyor]</span>
-                                </li>
-                            }
+                                    <a class="nav-link" asp-controller="Veterinarians" asp-action="Index">Veteriner
+                                        Hekimler</a>
+                                    </li>
+                                }
 
-                            @if (User.IsInRole("Üye"))
-                            {
-                                <li class="nav-item">
-                                    <span class="nav-link text-light fw-semibold">[Evcil Hayvanlarım & Randevularım]</span>
-                                </li>
-                            }
-                        </ul>
+                                @if (User.IsInRole("Veteriner"))
+                                {
+                                    <li class="nav-item">
+                                        <span class="nav-link text-info fw-semibold">[Hekim Paneli Hazırlanıyor]</span>
+                                    </li>
+                                }
 
-                        <ul class="navbar-nav ms-auto align-items-lg-center">
-                            @if (SignInManager.IsSignedIn(User))
-                            {
-                                var currentUser = await UserManager.GetUserAsync(User);
-                                var roleLabel = User.IsInRole("Admin") ? "Admin" :
-                                                User.IsInRole("Veteriner") ? "Veteriner" : "Uye";
+                                @if (User.IsInRole("Üye"))
+                                {
+                                    <li class="nav-item">
+                                        <span class="nav-link text-light fw-semibold">[Evcil Hayvanlarım & Randevularım]</span>
+                                    </li>
+                                }
+                            </ul>
 
-                                <li class="nav-item me-2">
-                                    <span class="navbar-text text-white">
-                                        Merhaba, <strong>@(currentUser?.FullName ?? User.Identity?.Name)</strong>
-                                        <span class="badge bg-light text-primary ms-1">@roleLabel</span>
-                                    </span>
-                                </li>
-                                <li class="nav-item">
-                                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
-                                    </form>
-                                </li>
-                            }
-                            else
-                            {
-                                <li class="nav-item me-2">
-                                    <a class="btn btn-outline-light btn-sm" asp-controller="Account"
-                                       asp-action="Login">Giriş Yap</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="btn btn-light text-primary btn-sm fw-semibold" asp-controller="Account"
-                                       asp-action="Register">Kayıt Ol</a>
-                                </li>
-                            }
-                        </ul>
+                            <ul class="navbar-nav ms-auto align-items-lg-center">
+                                @if (SignInManager.IsSignedIn(User))
+                                {
+                                    var currentUser = await UserManager.GetUserAsync(User);
+                                    var roleLabel = User.IsInRole("Admin") ? "Admin" :
+                                                    User.IsInRole("Veteriner") ? "Veteriner" : "Uye";
+
+                                    <li class="nav-item me-2">
+                                        <span class="navbar-text text-white">
+                                            Merhaba, <strong>@(currentUser?.FullName ?? User.Identity?.Name)</strong>
+                                            <span class="badge bg-light text-primary ms-1">@roleLabel</span>
+                                        </span>
+                                    </li>
+                                    <li class="nav-item">
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
+                                        </form>
+                                    </li>
+                                }
+                                else
+                                {
+                                    <li class="nav-item me-2">
+                                        <a class="btn btn-outline-light btn-sm" asp-controller="Account"
+                                           asp-action="Login">Giriş Yap</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="btn btn-light text-primary btn-sm fw-semibold" asp-controller="Account"
+                                           asp-action="Register">Kayıt Ol</a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
                     </div>
-                </div>
-            </nav>
-        </header>
+                </nav>
+            </header>
 
-        <div class="container flex-grow-1 pb-4">
-            <main role="main" class="pt-3">
-                @if (TempData["Success"] != null)
-                {
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        @TempData["Success"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                    </div>
-                }
-                @if (TempData["Error"] != null)
-                {
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        @TempData["Error"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                    </div>
-                }
-                @RenderBody()
-            </main>
-        </div>
-
-        <footer class="border-top footer text-muted bg-white py-3 mt-auto">
-            <div class="container text-center small">
-                © 2026 - PatiCore Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+            <div class="container flex-grow-1 pb-4">
+                <main role="main" class="pt-3">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                        </div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                        </div>
+                    }
+                    @RenderBody()
+                </main>
             </div>
-        </footer>
 
-        <script src="~/lib/jquery/dist/jquery.min.js"></script>
-        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="~/js/site.js" asp-append-version="true"></script>
-        @await RenderSectionAsync("Scripts", required: false)
-    </body>
+            <footer class="border-top footer text-muted bg-white py-3 mt-auto">
+                <div class="container text-center small">
+                    © 2026 - PatiCore Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+                </div>
+            </footer>
 
-</html>
+            <script src="~/lib/jquery/dist/jquery.min.js"></script>
+            <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+            <script src="~/js/site.js" asp-append-version="true"></script>
+            @await RenderSectionAsync("Scripts", required: false)
+        </body>
+
+    </html>

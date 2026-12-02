@@ -1,0 +1,82 @@
+@model PatiCore.Models.Entities.Veterinarian
+@using PatiCore.Models.Entities
+@{
+    ViewData["Title"] = "Hekim Detayı";
+    var availabilities = ViewBag.Availabilities as List<VeterinarianAvailability> ?? new();
+    string DayNameTr(DayOfWeek d) => d switch
+    {
+        DayOfWeek.Monday => "Pazartesi",
+        DayOfWeek.Tuesday => "Salı",
+        DayOfWeek.Wednesday => "Çarşamba",
+        DayOfWeek.Thursday => "Perşembe",
+        DayOfWeek.Friday => "Cuma",
+        DayOfWeek.Saturday => "Cumartesi",
+        DayOfWeek.Sunday => "Pazar",
+        _ => d.ToString()
+    };
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h4 class="fw-bold text-primary mb-0">@Model.FullName</h4>
+        <div>
+            <a asp-action="Availability" asp-route-id="@Model.Id" class="btn btn-sm btn-info text-white">Müsaitlik Saatleri</a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Düzenle</a>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Listeye Dön</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Görev Yaptığı Klinik</dt>
+            <dd class="col-sm-9 fw-semibold">@Model.Clinic?.Name</dd>
+
+            <dt class="col-sm-3">Giriş E-postası</dt>
+            <dd class="col-sm-9">@Model.User?.Email</dd>
+
+            <dt class="col-sm-3">Uzmanlık Alanı</dt>
+            <dd class="col-sm-9">@Model.Specialization</dd>
+
+            <dt class="col-sm-3">Özgeçmiş / Not</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Bio) ? "-" : Model.Bio)</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Verebildiği Hizmetler (@Model.VeterinarianServices.Count)</div>
+            <ul class="list-group list-group-flush">
+                @if (!Model.VeterinarianServices.Any())
+                {
+                    <li class="list-group-item text-muted">Atanmış hizmet bulunmuyor.</li>
+                }
+                @foreach (var vs in Model.VeterinarianServices)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@vs.Service?.Name (@vs.Service?.DurationMinutes dk)</span>
+                        <span class="text-success fw-semibold">@vs.Service?.Price.ToString("N2") ₺</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Haftalık Çalışma Saatleri</div>
+            <ul class="list-group list-group-flush">
+                @if (!availabilities.Any())
+                {
+                    <li class="list-group-item text-muted">Henüz çalışma saati tanımlanmamış.</li>
+                }
+                @foreach (var av in availabilities)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="fw-semibold">@DayNameTr(av.DayOfWeek)</span>
+                        <span>@av.StartTime.ToString("HH:mm") - @av.EndTime.ToString("HH:mm")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

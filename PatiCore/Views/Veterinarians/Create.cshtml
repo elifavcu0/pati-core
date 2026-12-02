@@ -1,0 +1,116 @@
+@model PatiCore.Models.ViewModels.VeterinarianCreateViewModel
+@using PatiCore.Models.Entities
+@{
+    ViewData["Title"] = "Yeni Veteriner Hekim Ekle";
+    var allServices = ViewBag.AllServices as List<Service> ?? new();
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-primary mb-4">Yeni Veteriner Hekim Ekle</h3>
+
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" placeholder="Örn: Vet. Hek. Can Demir" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ClinicId" class="form-label"></label>
+                            <select asp-for="ClinicId" asp-items="ViewBag.Clinics" id="clinicSelect" class="form-select">
+                                <option value="">-- Klinik Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="ClinicId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" placeholder="hekim@paticore.com.tr" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Specialization" class="form-label"></label>
+                        <input asp-for="Specialization" class="form-control" placeholder="Örn: Küçük Hayvan Cerrahisi, Dermatoloji" />
+                        <span asp-validation-for="Specialization" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Bio" class="form-label"></label>
+                        <textarea asp-for="Bio" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Bio" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Verebildiği Hizmetler (Seçilen Kliniğe Göre)</label>
+                        <div id="servicesContainer" class="border rounded p-3 bg-light">
+                            <p id="selectClinicHint" class="text-muted small mb-0">Hizmetleri görmek için önce yukarıdan bir klinik seçiniz.</p>
+                            @foreach (var srv in allServices)
+                            {
+                                <div class="form-check service-item d-none" data-clinic-id="@srv.ClinicId">
+                                    <input class="form-check-input" type="checkbox" name="SelectedServiceIds"
+                                           value="@srv.Id" id="srv_@srv.Id"
+                                           @(Model.SelectedServiceIds.Contains(srv.Id) ? "checked" : "") />
+                                    <label class="form-check-label" for="srv_@srv.Id">
+                                        @srv.Name <span class="text-muted small">(@srv.DurationMinutes dk - @srv.Price.ToString("N2") ₺)</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function filterServicesByClinic() {
+            const selectedClinicId = document.getElementById('clinicSelect').value;
+            const hint = document.getElementById('selectClinicHint');
+            const items = document.querySelectorAll('.service-item');
+
+            if (!selectedClinicId) {
+                hint.classList.remove('d-none');
+                items.forEach(el => {
+                    el.classList.add('d-none');
+                    el.querySelector('input').checked = false;
+                });
+                return;
+            }
+
+            hint.classList.add('d-none');
+            items.forEach(el => {
+                if (el.dataset.clinicId === selectedClinicId) {
+                    el.classList.remove('d-none');
+                } else {
+                    el.classList.add('d-none');
+                    el.querySelector('input').checked = false;
+                }
+            });
+        }
+
+        document.getElementById('clinicSelect').addEventListener('change', filterServicesByClinic);
+        filterServicesByClinic();
+    </script>
+}

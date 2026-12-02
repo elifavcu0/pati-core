@@ -1,0 +1,75 @@
+@model IEnumerable<PatiCore.Models.Entities.Veterinarian>
+@{
+    ViewData["Title"] = "Veteriner Hekim Yönetimi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold text-primary mb-0">Veteriner Hekimler</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Hekim Ekle</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="Index" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label fw-semibold">Kliniğe Göre Filtrele:</label>
+            </div>
+            <div class="col-md-4">
+                <select name="clinicId" asp-items="ViewBag.Clinics" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">-- Tüm Klinikler --</option>
+                </select>
+            </div>
+            @if (ViewBag.SelectedClinicId != null)
+            {
+                <div class="col-auto">
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Filtreyi Temizle</a>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Klinik</th>
+                    <th>Ad Soyad / E-posta</th>
+                    <th>Uzmanlık Alanı</th>
+                    <th>Verebildiği Hizmetler</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var vet in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-primary border">@vet.Clinic?.Name</span></td>
+                        <td>
+                            <div class="fw-semibold">@vet.FullName</div>
+                            <small class="text-muted">@vet.User?.Email</small>
+                        </td>
+                        <td>@vet.Specialization</td>
+                        <td>
+                            @if (!vet.VeterinarianServices.Any())
+                            {
+                                <span class="text-muted small">Hizmet atanmamış</span>
+                            }
+                            @foreach (var vs in vet.VeterinarianServices)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle me-1">@vs.Service?.Name</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Availability" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-info">Müsaitlik</a>
+                            <a asp-action="Details" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

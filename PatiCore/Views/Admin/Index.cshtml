@@ -36,17 +36,18 @@
                         <div class="card-body">
                             <h6 class="text-muted text-uppercase small">Veteriner Hekimler</h6>
                             <h2 class="fw-bold text-info mb-2">@ViewBag.VeterinarianCount</h2>
-                            <span class="badge bg-secondary">Sonraki Adım (7.3)</span>
+                            <a asp-controller="Veterinarians" asp-action="Index" class="btn btn-sm btn-outline-info">Hekimleri
+                                Yönet</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <h6 class="text-muted text-uppercase small">Bekleyen Randevu / Kayıtlı Pati</h6>
+                                <h2 class="fw-bold text-warning mb-2">@ViewBag.PendingAppointmentCount / @ViewBag.PetCount</h2>
+                                <span class="text-muted small">Sistem özeti</span>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body">
-                            <h6 class="text-muted text-uppercase small">Bekleyen Randevu / Kayıtlı Pati</h6>
-                            <h2 class="fw-bold text-warning mb-2">@ViewBag.PendingAppointmentCount / @ViewBag.PetCount</h2>
-                            <span class="text-muted small">Sistem özeti</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
