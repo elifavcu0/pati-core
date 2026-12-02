@@ -1,0 +1,48 @@
+@model PatiCore.Models.Entities.Pet
+@{
+    ViewData["Title"] = "Evcil Hayvanı Sil";
+    bool hasAppointments = ViewBag.HasAppointments ?? false;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="fw-bold text-danger mb-3">Evcil Hayvan Kaydını Silmek İstediğinize Emin Misiniz?</h4>
+
+                @if (hasAppointments)
+                {
+                    <div class="alert alert-danger">
+                        Bu evcil hayvana ait geçmiş veya aktif <strong>randevu kayıtları</strong> bulunduğu için silme işlemi yapılamaz.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        Bu işlem evcil hayvanın profilini ve bağlı <strong>@Model.Vaccinations.Count aşı kaydını</strong> kalıcı olarak silecektir.
+                    </div>
+                }
+
+                <dl class="row">
+                    <dt class="col-sm-4">Adı</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Name</dd>
+
+                    <dt class="col-sm-4">Tür / Irk</dt>
+                    <dd class="col-sm-8">@Model.Species — @Model.Breed</dd>
+
+                    <dt class="col-sm-4">Doğum Tarihi</dt>
+                    <dd class="col-sm-8">@Model.BirthDate.ToString("dd.MM.yyyy")</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" class="d-flex justify-content-end gap-2 mt-4">
+                    <input type="hidden" asp-for="Id" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    @if (!hasAppointments)
+                    {
+                        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

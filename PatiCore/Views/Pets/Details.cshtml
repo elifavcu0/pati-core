@@ -1,0 +1,144 @@
+@model PatiCore.Models.Entities.Pet
+@using PatiCore.Models.Entities
+@{
+    ViewData["Title"] = $"{Model.Name} - Sağlık Kartı";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h4 class="fw-bold text-primary mb-0">🐾 @Model.Name — Sağlık ve Takip Kartı</h4>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">Bilgileri Düzenle</a>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Hayvanlarıma Dön</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center mb-3 mb-md-0">
+                @if (!string.IsNullOrEmpty(Model.PhotoUrl))
+                {
+                    <img src="@Model.PhotoUrl" alt="@Model.Name" class="img-fluid rounded shadow-sm" style="max-height: 180px; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="bg-light border rounded d-flex align-items-center justify-content-center mx-auto" style="width: 160px; height: 160px; font-size: 3.5rem;">
+                        🐾
+                    </div>
+                }
+            </div>
+            <div class="col-md-9">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Tür / Irk</dt>
+                    <dd class="col-sm-9">@Model.Species — @Model.Breed</dd>
+
+                    <dt class="col-sm-3">Doğum Tarihi</dt>
+                    <dd class="col-sm-9">@Model.BirthDate.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-3">Güncel Kilo</dt>
+                    <dd class="col-sm-9 fw-semibold">@Model.Weight.ToString("N2") kg</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Aşı Takvimi (@Model.Vaccinations.Count)</h5>
+        <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-success">+ Yeni Aşı Kaydı Ekle</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Bir Sonraki Doz</th>
+                    <th>Durum</th>
+                    <th>Notlar</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Vaccinations.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">Henüz kayıtlı bir aşı bulunmuyor.</td>
+                    </tr>
+                }
+                @foreach (var vac in Model.Vaccinations.OrderByDescending(v => v.AdministeredDate))
+                {
+                    <tr>
+                        <td class="fw-semibold">@vac.VaccineName</td>
+                        <td>@vac.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                        <td>@(vac.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                        <td>
+                            @if (!vac.NextDueDate.HasValue)
+                            {
+                                <span class="badge bg-secondary">Tek Doz</span>
+                            }
+                            else if (vac.NextDueDate.Value < today)
+                            {
+                                <span class="badge bg-danger">Tarihi Geçmiş</span>
+                            }
+                            else if (vac.NextDueDate.Value <= today.AddDays(30))
+                            {
+                                <span class="badge bg-warning text-dark">Yaklaşıyor</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Güncel</span>
+                            }
+                        </td>
+                        <td class="small text-muted">@(string.IsNullOrWhiteSpace(vac.Notes) ? "-" : vac.Notes)</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@vac.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-controller="Vaccinations" asp-action="Delete" asp-route-id="@vac.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="fw-bold mb-0">Randevu ve Muayene Geçmişi (@Model.Appointments.Count)</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Klinik & Hekim</th>
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th>Hekim Muayene Notu</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Appointments.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-3">Henüz randevu kaydı bulunmuyor.</td>
+                    </tr>
+                }
+ @foreach (var app in Model.Appointments.OrderByDescending(a => a.AppointmentDateTime))
+{
+    <tr>
+        <td>@app.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm") (@app.DurationMinutes dk)</td>
+        <td>
+            <div>@app.Veterinarian?.FullName</div>
+            <small class="text-muted">@app.Veterinarian?.Clinic?.Name</small>
+        </td>
+        <td>@app.Service?.Name</td>
+        <td>@app.Status</td>
+        <td class="small">@(string.IsNullOrWhiteSpace(app.ExaminationNote) ? "-" : app.ExaminationNote)</td>
+    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

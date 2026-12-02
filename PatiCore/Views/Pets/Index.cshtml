@@ -1,0 +1,80 @@
+@model IEnumerable<PatiCore.Models.Entities.Pet>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1">Evcil Hayvanlarım</h2>
+        <p class="text-muted mb-0">Kayıtlı dostlarınızın sağlık, aşı ve muayene geçmişlerini takip edebilirsiniz.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Evcil Hayvan Ekle</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm text-center p-5">
+        <h5 class="text-muted mb-3">Henüz kayıtlı bir evcil hayvanınız bulunmuyor.</h5>
+        <div>
+            <a asp-action="Create" class="btn btn-primary">İlk Evcil Hayvanınızı Ekleyin</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var pet in Model)
+        {
+            var upcomingVaccine = pet.Vaccinations
+                .Where(v => v.NextDueDate.HasValue && v.NextDueDate.Value >= today)
+                .OrderBy(v => v.NextDueDate)
+                .FirstOrDefault();
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    @if (!string.IsNullOrEmpty(pet.PhotoUrl))
+                    {
+                        <img src="@pet.PhotoUrl" class="card-img-top" alt="@pet.Name" style="height: 210px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="height: 210px; font-size: 3rem;">
+                            🐾
+                        </div>
+                    }
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h4 class="card-title fw-bold mb-0">@pet.Name</h4>
+                            <span class="badge bg-primary">@pet.Species</span>
+                        </div>
+                        <p class="text-muted small mb-2">@pet.Breed • @pet.Weight.ToString("N2") kg</p>
+                        <p class="small mb-3">
+                            <strong>Doğum Tarihi:</strong> @pet.BirthDate.ToString("dd.MM.yyyy")
+                        </p>
+
+                        @if (upcomingVaccine != null)
+                        {
+                            <div class="alert alert-info py-2 px-3 small mb-0">
+                                <strong>Yaklaşan Aşı:</strong> @upcomingVaccine.VaccineName (@upcomingVaccine.NextDueDate!.Value.ToString("dd.MM.yyyy"))
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-light border py-2 px-3 small text-muted mb-0">
+                                Planlanmış yaklaşan aşı kaydı yok.
+                            </div>
+                        }
+                    </div>
+                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between pb-3">
+                        <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-primary">Detay & Aşılar</a>
+                        <div>
+                            <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

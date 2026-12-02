@@ -1,0 +1,65 @@
+@model PatiCore.Models.Entities.Pet
+@{
+    ViewData["Title"] = "Yeni Evcil Hayvan Ekle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-primary mb-4">Yeni Evcil Hayvan Ekle</h3>
+
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="Örn: Pamuk, Karamel" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Species" class="form-label"></label>
+                            <input asp-for="Species" class="form-control" placeholder="Örn: Kedi, Köpek, Kuş" />
+                            <span asp-validation-for="Species" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Breed" class="form-label"></label>
+                            <input asp-for="Breed" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
+                            <span asp-validation-for="Breed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="BirthDate" class="form-label"></label>
+                            <input asp-for="BirthDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+                            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Weight" class="form-label"></label>
+                            <input asp-for="Weight" type="number" step="0.01" min="0.05" max="250" class="form-control" />
+                            <span asp-validation-for="Weight" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="photoFile" class="form-label">Fotoğraf (İsteğe Bağlı — JPG, PNG, WEBP, Maks. 5 MB)</label>
+                        <input type="file" name="photoFile" id="photoFile" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                        @Html.ValidationMessage("photoFile", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

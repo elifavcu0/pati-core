@@ -1,0 +1,76 @@
+@model PatiCore.Models.Entities.Vaccination
+@{
+    ViewData["Title"] = "Aşı Kaydını Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-primary mb-1">Aşı Kaydını Düzenle</h3>
+                <p class="text-muted small mb-4">Evcil Hayvan: <strong>@Model.Pet?.Name</strong></p>
+
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="PetId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="VaccineName" class="form-label"></label>
+                        <input asp-for="VaccineName" class="form-control" />
+                        <span asp-validation-for="VaccineName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="AdministeredDate" class="form-label"></label>
+                            <input asp-for="AdministeredDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+                            <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="NextDueDate" class="form-label"></label>
+                            <input asp-for="NextDueDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+                            <span asp-validation-for="NextDueDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function updateNextDueDateMin() {
+            const adminInput = document.getElementById('AdministeredDate');
+            const nextInput = document.getElementById('NextDueDate');
+            if (!adminInput || !nextInput || !adminInput.value) return;
+
+            const parts = adminInput.value.split('-');
+            const minDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+            minDate.setUTCDate(minDate.getUTCDate() + 1);
+
+            const minIso = minDate.toISOString().split('T')[0];
+            nextInput.min = minIso;
+
+            if (nextInput.value && nextInput.value < minIso) {
+                nextInput.value = minIso;
+            }
+        }
+
+        document.getElementById('AdministeredDate')?.addEventListener('change', updateNextDueDateMin);
+        updateNextDueDateMin();
+    </script>
+}
