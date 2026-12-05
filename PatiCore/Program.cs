@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PatiCore.Data;
 using PatiCore.Models.Entities;
+using PatiCore.Services;
 
 // PostgreSQL ile yerel DateTime uyumluluğu için
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -36,6 +37,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
+
+builder.Services.AddScoped<IPatiCoreService, PatiCoreService>();
 
 builder.Services.AddControllersWithViews();
 

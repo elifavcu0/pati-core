@@ -1,0 +1,60 @@
+@model PatiCore.Models.Entities.Appointment
+@using PatiCore.Models.Entities
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var endTime = Model.AppointmentDateTime.AddMinutes(Model.DurationMinutes);
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h4 class="fw-bold text-primary mb-0">Randevu Detayları</h4>
+                <div>
+                    @if (Model.Status == AppointmentStatus.Pending)
+                    {
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Düzenle</a>
+                    }
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Listeye Dön</a>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Pet?.Name (@Model.Pet?.Species)</dd>
+
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.Veterinarian?.Clinic?.Name</dd>
+
+                    <dt class="col-sm-4">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">@Model.Veterinarian?.FullName</dd>
+
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.Service?.Name (@Model.DurationMinutes dakika)</dd>
+
+                    <dt class="col-sm-4">Tarih ve Saat</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm") -
+                        @endTime.ToString("HH:mm")</dd>
+
+                        <dt class="col-sm-4">Ücret</dt>
+                        <dd class="col-sm-8 text-success fw-bold">@Model.Price.ToString("N2") ₺</dd>
+
+                        <dt class="col-sm-4">Durum</dt>
+                        <dd class="col-sm-8">@Html.DisplayFor(m => m.Status)</dd>
+
+                        <dt class="col-sm-4">Hekim Muayene Notu</dt>
+                        <dd class="col-sm-8">
+                            @if (string.IsNullOrWhiteSpace(Model.ExaminationNote))
+                            {
+                                <span class="text-muted">Henüz muayene notu girilmemiş.</span>
+                            }
+                            else
+                            {
+                                <div class="alert alert-light border mb-0">@Model.ExaminationNote</div>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>

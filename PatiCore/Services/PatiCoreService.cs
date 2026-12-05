@@ -1,0 +1,262 @@
+using Microsoft.EntityFrameworkCore;
+using PatiCore.Data;
+using PatiCore.Models.Entities;
+
+namespace PatiCore.Services;
+
+public class PatiCoreService : IPatiCoreService
+{
+    private readonly ApplicationDbContext _context;
+
+    public PatiCoreService(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<List<AvailableSlotDto>> GetAvailableSlotsAsync(int serviceId, DateOnly date, int? veterinarianId = null)
+    {
+        var service = await _context.Services
+            .Include(s => s.Clinic)
+            .FirstOrDefaultAsync(s => s.Id == serviceId);
+
+        if (service == null || service.Clinic == null)
+            return new List<AvailableSlotDto>();
+
+        var vetQuery = _context.Veterinarians
+            .Include(v => v.Clinic)
+            .Include(v => v.VeterinarianServices)
+            .Include(v => v.Availabilities)
+            .Where(v => v.ClinicId == service.ClinicId &&
+                        v.VeterinarianServices.Any(vs => vs.ServiceId == serviceId));
+
+        if (veterinarianId.HasValue)
+        {
+            vetQuery = vetQuery.Where(v => v.Id == veterinarianId.Value);
+        }
+
+        var vets = await vetQuery.OrderBy(v => v.FullName).ToListAsync();
+        if (!vets.Any())
+            return new List<AvailableSlotDto>();
+
+        var vetIds = vets.Select(v => v.Id).ToList();
+        var dayStart = date.ToDateTime(TimeOnly.MinValue);
+        var dayEnd = date.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        var existingAppointments = await _context.Appointments
+            .Where(a => vetIds.Contains(a.VeterinarianId) &&
+                        a.Status != AppointmentStatus.Rejected &&
+                        a.Status != AppointmentStatus.Cancelled &&
+                        a.AppointmentDateTime >= dayStart &&
+                        a.AppointmentDateTime < dayEnd)
+            .ToListAsync();
+
+        var slots = new List<AvailableSlotDto>();
+        var now = DateTime.Now;
+
+        foreach (var vet in vets)
+        {
+            var availability = vet.Availabilities
+                .FirstOrDefault(a => a.DayOfWeek == date.DayOfWeek && a.IsAvailable);
+
+            if (availability == null)
+                continue;
+
+            var vetAppointments = existingAppointments
+                .Where(a => a.VeterinarianId == vet.Id)
+                .ToList();
+
+            var cursor = date.ToDateTime(availability.StartTime);
+            var shiftEnd = date.ToDateTime(availability.EndTime);
+
+            // 30 dakikalık periyotlarla hizmet süresinin sığdığı uygun saatleri hesapla
+            while (cursor.AddMinutes(service.DurationMinutes) <= shiftEnd)
+            {
+                var candidateEnd = cursor.AddMinutes(service.DurationMinutes);
+
+                if (cursor > now)
+                {
+                    bool hasOverlap = vetAppointments.Any(existing =>
+                    {
+                        var existingStart = existing.AppointmentDateTime;
+                        var existingEnd = existing.AppointmentDateTime.AddMinutes(existing.DurationMinutes);
+                        return cursor < existingEnd && candidateEnd > existingStart;
+                    });
+
+                    if (!hasOverlap)
+                    {
+                        slots.Add(new AvailableSlotDto
+                        {
+                            VeterinarianId = vet.Id,
+                            VeterinarianName = vet.FullName,
+                            Specialization = vet.Specialization,
+                            ClinicName = service.Clinic.Name,
+                            Date = date,
+                            StartTime = TimeOnly.FromDateTime(cursor),
+                            EndTime = TimeOnly.FromDateTime(candidateEnd),
+                            StartDateTime = cursor
+                        });
+                    }
+                }
+
+                cursor = cursor.AddMinutes(30);
+            }
+        }
+
+        return slots.OrderBy(s => s.StartTime).ThenBy(s => s.VeterinarianName).ToList();
+    }
+
+    public async Task<(bool Success, string Message, Appointment? Appointment)> CreateAppointmentAsync(
+        string ownerUserId,
+        int petId,
+        int veterinarianId,
+        int serviceId,
+        DateTime appointmentDateTime)
+    {
+        var validation = await ValidateAppointmentRulesAsync(
+            ownerUserId, petId, veterinarianId, serviceId, appointmentDateTime, excludeAppointmentId: null);
+
+        if (!validation.IsValid)
+            return (false, validation.ErrorMessage!, null);
+
+        var service = validation.Service!;
+
+        var appointment = new Appointment
+        {
+            PetId = petId,
+            VeterinarianId = veterinarianId,
+            ServiceId = serviceId,
+            AppointmentDateTime = appointmentDateTime,
+            DurationMinutes = service.DurationMinutes,
+            Price = service.Price,
+            Status = AppointmentStatus.Pending,
+            CreatedAt = DateTime.Now
+        };
+
+        _context.Appointments.Add(appointment);
+        await _context.SaveChangesAsync();
+
+        return (true, "Randevu talebiniz oluşturuldu ve veteriner hekim onayına gönderildi.", appointment);
+    }
+
+    public async Task<(bool Success, string Message)> UpdatePendingAppointmentAsync(
+        int appointmentId,
+        string ownerUserId,
+        int petId,
+        int veterinarianId,
+        int serviceId,
+        DateTime appointmentDateTime)
+    {
+        var existing = await _context.Appointments
+            .Include(a => a.Pet)
+            .FirstOrDefaultAsync(a => a.Id == appointmentId && a.Pet!.OwnerId == ownerUserId);
+
+        if (existing == null)
+            return (false, "Randevu kaydı bulunamadı.");
+
+        if (existing.Status != AppointmentStatus.Pending)
+            return (false, "Yalnızca 'Bekliyor' durumundaki randevular güncellenebilir.");
+
+        var validation = await ValidateAppointmentRulesAsync(
+            ownerUserId, petId, veterinarianId, serviceId, appointmentDateTime, excludeAppointmentId: appointmentId);
+
+        if (!validation.IsValid)
+            return (false, validation.ErrorMessage!);
+
+        var service = validation.Service!;
+
+        existing.PetId = petId;
+        existing.VeterinarianId = veterinarianId;
+        existing.ServiceId = serviceId;
+        existing.AppointmentDateTime = appointmentDateTime;
+        existing.DurationMinutes = service.DurationMinutes;
+        existing.Price = service.Price;
+
+        await _context.SaveChangesAsync();
+        return (true, "Randevu bilgileriniz güncellendi.");
+    }
+
+    private async Task<(bool IsValid, string? ErrorMessage, Service? Service)> ValidateAppointmentRulesAsync(
+        string ownerUserId,
+        int petId,
+        int veterinarianId,
+        int serviceId,
+        DateTime appointmentDateTime,
+        int? excludeAppointmentId)
+    {
+        var pet = await _context.Pets
+            .FirstOrDefaultAsync(p => p.Id == petId && p.OwnerId == ownerUserId);
+
+        if (pet == null)
+            return (false, "Seçilen evcil hayvan bulunamadı veya size ait değil.", null);
+
+        var service = await _context.Services.FindAsync(serviceId);
+        if (service == null)
+            return (false, "Seçilen hizmet bulunamadı.", null);
+
+        var vet = await _context.Veterinarians
+            .Include(v => v.VeterinarianServices)
+            .Include(v => v.Availabilities)
+            .FirstOrDefaultAsync(v => v.Id == veterinarianId);
+
+        if (vet == null)
+            return (false, "Seçilen veteriner hekim bulunamadı.", null);
+
+        if (vet.ClinicId != service.ClinicId)
+            return (false, "Seçilen veteriner hekim ve hizmet aynı kliniğe ait olmalıdır.", null);
+
+        if (!vet.VeterinarianServices.Any(vs => vs.ServiceId == serviceId))
+            return (false, $"{vet.FullName}, '{service.Name}' hizmetini vermemektedir.", null);
+
+        if (appointmentDateTime <= DateTime.Now)
+            return (false, "Geçmiş bir tarih veya saate randevu alınamaz.", null);
+
+        var endDateTime = appointmentDateTime.AddMinutes(service.DurationMinutes);
+        if (endDateTime.Date != appointmentDateTime.Date)
+            return (false, "Randevu süresi gün bitimini aşamaz.", null);
+
+        var availability = vet.Availabilities
+            .FirstOrDefault(a => a.DayOfWeek == appointmentDateTime.DayOfWeek && a.IsAvailable);
+
+        if (availability == null)
+            return (false, $"{vet.FullName} seçilen günde çalışmamaktadır.", null);
+
+        var requestedStart = TimeOnly.FromDateTime(appointmentDateTime);
+        var requestedEnd = TimeOnly.FromDateTime(endDateTime);
+
+        if (requestedStart < availability.StartTime || requestedEnd > availability.EndTime)
+        {
+            return (false,
+                $"{vet.FullName} bu günde yalnızca {availability.StartTime:HH:mm} - {availability.EndTime:HH:mm} saatleri arasında hizmet vermektedir (Hizmet süresi: {service.DurationMinutes} dk).",
+                null);
+        }
+
+        var dayStart = appointmentDateTime.Date;
+        var dayEnd = dayStart.AddDays(1);
+
+        var activeAppointments = await _context.Appointments
+            .Where(a => a.VeterinarianId == veterinarianId &&
+                        a.Status != AppointmentStatus.Rejected &&
+                        a.Status != AppointmentStatus.Cancelled &&
+                        a.AppointmentDateTime >= dayStart &&
+                        a.AppointmentDateTime < dayEnd &&
+                        (!excludeAppointmentId.HasValue || a.Id != excludeAppointmentId.Value))
+            .ToListAsync();
+
+        var overlapping = activeAppointments.FirstOrDefault(existing =>
+        {
+            var existingStart = existing.AppointmentDateTime;
+            var existingEnd = existing.AppointmentDateTime.AddMinutes(existing.DurationMinutes);
+            return appointmentDateTime < existingEnd && endDateTime > existingStart;
+        });
+
+        if (overlapping != null)
+        {
+            var existingEnd = overlapping.AppointmentDateTime.AddMinutes(overlapping.DurationMinutes);
+            return (false,
+                $"Seçilen saat aralığı ({requestedStart:HH:mm} - {requestedEnd:HH:mm}), hekimin {overlapping.AppointmentDateTime:HH:mm} - {existingEnd:HH:mm} saatlerindeki mevcut randevusu ile çakışmaktadır.",
+                null);
+        }
+
+        return (true, null, service);
+    }
+}

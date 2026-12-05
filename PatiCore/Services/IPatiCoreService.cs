@@ -1,0 +1,35 @@
+using PatiCore.Models.Entities;
+
+namespace PatiCore.Services;
+
+public class AvailableSlotDto
+{
+    public int VeterinarianId { get; set; }
+    public string VeterinarianName { get; set; } = string.Empty;
+    public string Specialization { get; set; } = string.Empty;
+    public string ClinicName { get; set; } = string.Empty;
+    public DateOnly Date { get; set; }
+    public TimeOnly StartTime { get; set; }
+    public TimeOnly EndTime { get; set; }
+    public DateTime StartDateTime { get; set; }
+}
+
+public interface IPatiCoreService
+{
+    Task<List<AvailableSlotDto>> GetAvailableSlotsAsync(int serviceId, DateOnly date, int? veterinarianId = null);
+
+    Task<(bool Success, string Message, Appointment? Appointment)> CreateAppointmentAsync(
+        string ownerUserId,
+        int petId,
+        int veterinarianId,
+        int serviceId,
+        DateTime appointmentDateTime);
+
+    Task<(bool Success, string Message)> UpdatePendingAppointmentAsync(
+        int appointmentId,
+        string ownerUserId,
+        int petId,
+        int veterinarianId,
+        int serviceId,
+        DateTime appointmentDateTime);
+}
