@@ -178,7 +178,17 @@ public class AppointmentsController : Controller
         TempData["Success"] = result.Message;
         return RedirectToAction(nameof(Index));
     }
+    // POST: Randevuyu iptal et (Kaydı silmeden durumunu 'İptal Edildi' yapar)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var userId = _userManager.GetUserId(User)!;
+        var result = await _patiCoreService.CancelAppointmentAsync(id, userId);
 
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Index));
+    }
     // DELETE (GET): Bekleyen randevu silme onay ekranı
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
@@ -199,6 +209,7 @@ public class AppointmentsController : Controller
     }
 
     // DELETE (POST): Randevuyu sil
+    // DELETE (POST): Randevu kaydını kalıcı olarak sil
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -216,10 +227,16 @@ public class AppointmentsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        if (appointment.Status == AppointmentStatus.Approved)
+        {
+            TempData["Error"] = "Onaylanmış randevular doğrudan silinemez; önce 'İptal Et' seçeneğini kullanmalısınız.";
+            return RedirectToAction(nameof(Index));
+        }
+
         _context.Appointments.Remove(appointment);
         await _context.SaveChangesAsync();
 
-        TempData["Success"] = "Randevu kaydı silindi.";
+        TempData["Success"] = "Randevu kaydı sistemden silindi.";
         return RedirectToAction(nameof(Index));
     }
 

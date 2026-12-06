@@ -15,6 +15,13 @@
                     {
                         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Düzenle</a>
                     }
+                    @if (Model.Status == AppointmentStatus.Pending || Model.Status == AppointmentStatus.Approved)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-warning text-dark">İptal Et</button>
+                        </form>
+                    }
                     <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Listeye Dön</a>
                 </div>
             </div>

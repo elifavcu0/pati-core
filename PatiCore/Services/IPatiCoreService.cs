@@ -32,4 +32,18 @@ public interface IPatiCoreService
         int veterinarianId,
         int serviceId,
         DateTime appointmentDateTime);
+    Task<(bool Success, string Message)> CancelAppointmentAsync(
+            int appointmentId,
+            string ownerUserId);
+    Task<(bool Success, string Message)> ChangeAppointmentStatusAsync(
+    int appointmentId,
+    string actorUserId,
+    bool isAdmin,
+    AppointmentStatus newStatus);
+
+    Task<(bool Success, string Message)> CompleteAppointmentAsync(
+        int appointmentId,
+        string actorUserId,
+        bool isAdmin,
+        string examinationNote);
 }

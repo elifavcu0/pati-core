@@ -77,15 +77,22 @@
                                 {
                                     <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                                 }
-                                @if (item.Status != AppointmentStatus.Completed)
+                                @if (item.Status == AppointmentStatus.Pending || item.Status == AppointmentStatus.Approved)
                                 {
-                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">İptal /
-                                        Sil</a>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                                    <form asp-action="Cancel" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning text-dark">İptal Et</button>
+                                    </form>
+                                }
+                                @if (item.Status == AppointmentStatus.Pending || item.Status == AppointmentStatus.Cancelled ||
+                                                    item.Status == AppointmentStatus.Rejected)
+                                {
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
+    </div>

@@ -46,7 +46,8 @@
                             <div class="card-body">
                                 <h6 class="text-muted text-uppercase small">Bekleyen Randevu / Kayıtlı Pati</h6>
                                 <h2 class="fw-bold text-warning mb-2">@ViewBag.PendingAppointmentCount / @ViewBag.PetCount</h2>
-                                <span class="text-muted small">Sistem özeti</span>
+                                <a asp-controller="VetPanel" asp-action="Index"
+                                   class="btn btn-sm btn-outline-warning text-dark">Randevuları Yönet</a>
                             </div>
                         </div>
                     </div>

@@ -1,0 +1,186 @@
+@model IEnumerable<PatiCore.Models.ViewModels.VetAppointmentItemViewModel>
+@using PatiCore.Models.Entities
+@{
+    ViewData["Title"] = "Randevu & Muayene Paneli";
+    var vetProfile = ViewBag.VetProfile as Veterinarian;
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold text-primary mb-1">
+            @(isAdmin ? "Tüm Klinik Randevuları (Yönetim)" : "Veteriner Hekim Randevu Paneli")
+        </h2>
+        @if (vetProfile != null)
+        {
+            <p class="text-muted mb-0">
+                <strong>@vetProfile.FullName</strong> — @vetProfile.Clinic?.Name (@vetProfile.Specialization)
+            </p>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-body py-2">
+                <div class="small text-muted">Onay Bekleyen</div>
+                <div class="fs-4 fw-bold text-warning">@ViewBag.PendingCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm border-start border-success border-4">
+            <div class="card-body py-2">
+                <div class="small text-muted">Onaylanmış (Muayene Bekleyen)</div>
+                <div class="fs-4 fw-bold text-success">@ViewBag.ApprovedCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm border-start border-primary border-4">
+            <div class="card-body py-2">
+                <div class="small text-muted">Tamamlanan Muayeneler</div>
+                <div class="fs-4 fw-bold text-primary">@ViewBag.CompletedCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="Index" class="row g-2 align-items-center">
+            @if (isAdmin)
+            {
+                <div class="col-md-4">
+                    <select name="clinicId" asp-items="ViewBag.Clinics" class="form-select form-select-sm"
+                            onchange="this.form.submit()">
+                        <option value="">-- Tüm Klinikler --</option>
+                    </select>
+                </div>
+            }
+            <div class="col-md-4">
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">-- Tüm Durumlar --</option>
+                    <option value="@AppointmentStatus.Pending"
+                            selected="@(ViewBag.SelectedStatus?.Equals(AppointmentStatus.Pending) == true)">Bekliyor
+                    </option>
+                    <option value="@AppointmentStatus.Approved"
+                            selected="@(ViewBag.SelectedStatus?.Equals(AppointmentStatus.Approved) == true)">Onaylandı
+                    </option>
+                    <option value="@AppointmentStatus.Completed"
+                            selected="@(ViewBag.SelectedStatus?.Equals(AppointmentStatus.Completed) == true)">Tamamlandı
+                    </option>
+                    <option value="@AppointmentStatus.Rejected"
+                            selected="@(ViewBag.SelectedStatus?.Equals(AppointmentStatus.Rejected) == true)">Reddedildi
+                    </option>
+                    <option value="@AppointmentStatus.Cancelled"
+                            selected="@(ViewBag.SelectedStatus?.Equals(AppointmentStatus.Cancelled) == true)">İptal Edildi
+                    </option>
+                </select>
+            </div>
+            @if (ViewBag.SelectedStatus != null || ViewBag.SelectedClinicId != null)
+            {
+                <div class="col-auto">
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Filtreyi Temizle</a>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Hasta (Evcil Hayvan)</th>
+                    <th>Sahibi</th>
+                    @if (isAdmin)
+                    {
+                        <th>Klinik / Hekim</th>
+                    }
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="@(isAdmin ? 7 : 6)" class="text-center text-muted py-4">
+                            Seçilen kriterlere uygun randevu bulunamadı.
+                        </td>
+                    </tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var endTime = item.AppointmentDateTime.AddMinutes(item.DurationMinutes);
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@item.AppointmentDateTime.ToString("dd.MM.yyyy")</div>
+                            <small class="text-muted">@item.AppointmentDateTime.ToString("HH:mm") -
+                                @endTime.ToString("HH:mm")</small>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.PetName</div>
+                                <small class="text-muted">@item.PetSpeciesBreed</small>
+                            </td>
+                            <td>@item.OwnerName</td>
+                            @if (isAdmin)
+                            {
+                                <td>
+                                    <div>@item.VeterinarianName</div>
+                                    <small class="text-muted">@item.ClinicName</small>
+                                </td>
+                            }
+                            <td>@item.ServiceName</td>
+                            <td>
+                                @switch (item.Status)
+                                {
+                                    case AppointmentStatus.Pending:
+                                        <span class="badge bg-warning text-dark">Bekliyor</span>
+                                        break;
+                                    case AppointmentStatus.Approved:
+                                        <span class="badge bg-success">Onaylandı</span>
+                                        break;
+                                    case AppointmentStatus.Rejected:
+                                        <span class="badge bg-danger">Reddedildi</span>
+                                        break;
+                                    case AppointmentStatus.Completed:
+                                        <span class="badge bg-primary">Tamamlandı</span>
+                                        break;
+                                    case AppointmentStatus.Cancelled:
+                                        <span class="badge bg-secondary">İptal Edildi</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (item.Status == AppointmentStatus.Pending)
+                                {
+                                    <form asp-action="Approve" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                    <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                    </form>
+                                }
+                                else if (item.Status == AppointmentStatus.Approved)
+                                {
+                                    <a asp-action="Examine" asp-route-id="@item.Id" class="btn btn-sm btn-primary">Muayene Notu Gir
+                                        & Tamamla</a>
+                                    }
+                            else if (item.Status == AppointmentStatus.Completed)
+                                    {
+                                        <a asp-action="Examine" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Muayene
+                                            Notu</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>

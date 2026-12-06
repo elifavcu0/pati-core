@@ -1,0 +1,107 @@
+@model PatiCore.Models.ViewModels.ExamineAppointmentViewModel
+@{
+    ViewData["Title"] = "Muayene Notu ve Tamamlama";
+    var endTime = Model.AppointmentDateTime.AddMinutes(Model.DurationMinutes);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold text-primary mb-0">Muayene Kaydı ve Klinik Notu</h3>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Randevu Listesine Dön</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-bold">Hasta ve Randevu Özeti</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-sm-5">Hasta Adı</dt>
+                    <dd class="col-sm-7 fw-bold">@Model.PetName</dd>
+
+                    <dt class="col-sm-5">Tür / Irk</dt>
+                    <dd class="col-sm-7">@Model.PetSpeciesBreed</dd>
+
+                    <dt class="col-sm-5">Doğum / Kilo</dt>
+                    <dd class="col-sm-7">@Model.PetBirthDate.ToString("dd.MM.yyyy") — @Model.PetWeight.ToString("N2") kg
+                    </dd>
+
+                    <dt class="col-sm-5">Hayvan Sahibi</dt>
+                    <dd class="col-sm-7">@Model.OwnerName</dd>
+
+                    <dt class="col-sm-5">Klinik / Hekim</dt>
+                    <dd class="col-sm-7">@Model.ClinicName — @Model.VeterinarianName</dd>
+
+                    <dt class="col-sm-5">Hizmet</dt>
+                    <dd class="col-sm-7">@Model.ServiceName</dd>
+
+                    <dt class="col-sm-5">Tarih / Saat</dt>
+                    <dd class="col-sm-7">@Model.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm") -
+                        @endTime.ToString("HH:mm")</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Hastanın Aşı Geçmişi (@Model.PetVaccinations.Count)</div>
+                <ul class="list-group list-group-flush small">
+                    @if (!Model.PetVaccinations.Any())
+                    {
+                        <li class="list-group-item text-muted">Kayıtlı aşı bulunmuyor.</li>
+                    }
+                    @foreach (var vac in Model.PetVaccinations)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span><strong>@vac.VaccineName</strong> (@vac.AdministeredDate.ToString("dd.MM.yyyy"))</span>
+                            <span class="text-muted">Sonraki: @(vac.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body p-4">
+                    <form asp-action="Examine" method="post">
+                        <input type="hidden" asp-for="AppointmentId" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="ExaminationNote" class="form-label fw-bold"></label>
+                            <textarea asp-for="ExaminationNote" class="form-control" rows="6"
+                                      placeholder="Fiziksel muayene bulguları, uygulanan tedavi, reçete ve kontrol önerilerini giriniz..."></textarea>
+                            <span asp-validation-for="ExaminationNote" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                            <button type="submit" class="btn btn-primary">Kaydet ve Randevuyu Tamamla</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.PastAppointments.Any())
+            {
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white fw-bold">Önceki Tamamlanan Muayene Notları</div>
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var past in Model.PastAppointments)
+                        {
+                            <li class="list-group-item">
+                                <div class="fw-semibold text-primary">
+                                    @past.AppointmentDateTime.ToString("dd.MM.yyyy") — @past.Service?.Name
+                                    (@past.Veterinarian?.FullName)
+                                </div>
+                                <p class="mb-0 mt-1">@past.ExaminationNote</p>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    </div>
+
+    @section Scripts {
+        <partial name="_ValidationScriptsPartial" />
+    }

@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PatiCore.Data;
 using PatiCore.Models.Entities;
@@ -258,5 +260,68 @@ public class PatiCoreService : IPatiCoreService
         }
 
         return (true, null, service);
+    }
+    public async Task<(bool Success, string Message)> CancelAppointmentAsync(
+            int appointmentId,
+            string ownerUserId)
+    {
+        var appointment = await _context.Appointments
+            .Include(a => a.Pet)
+            .FirstOrDefaultAsync(a => a.Id == appointmentId && a.Pet!.OwnerId == ownerUserId);
+
+        if (appointment == null)
+            return (false, "Randevu kaydı bulunamadı.");
+
+        if (appointment.Status == AppointmentStatus.Completed)
+            return (false, "Tamamlanmış randevular iptal edilemez.");
+
+        if (appointment.Status == AppointmentStatus.Cancelled)
+            return (false, "Bu randevu zaten iptal edilmiş.");
+
+        if (appointment.Status == AppointmentStatus.Rejected)
+            return (false, "Reddedilmiş randevular iptal edilemez.");
+
+        appointment.Status = AppointmentStatus.Cancelled;
+        await _context.SaveChangesAsync();
+
+        return (true, "Randevunuz iptal edildi. Durum hem sizin listenizde hem de hekim panelinde 'İptal Edildi' olarak güncellendi.");
+    }
+    public async Task<(bool Success, string Message)> ChangeAppointmentStatusAsync(int appointmentId, string actorUserId, bool isAdmin, AppointmentStatus newStatus)
+    {
+        if (newStatus != AppointmentStatus.Approved && newStatus != AppointmentStatus.Rejected) return (false, "Geçersiz randevu durum güncellemesi.");
+
+        var appointment = await _context.Appointments.Include(a => a.Veterinarian).FirstOrDefaultAsync(a => a.Id == appointmentId);
+
+        if (appointment == null) return (false, "Randevu kaydı bulunamadı.");
+
+        if (!isAdmin && appointment.Veterinarian?.UserId != actorUserId) return (false, "Bu randevu üzerinde işlem yapma yetkiniz bulunmamaktadır.");
+
+        if (appointment.Status != AppointmentStatus.Pending) return (false, "Yalnızca 'Bekliyor' durumundaki randevular onaylanabilir.");
+
+        appointment.Status = newStatus;
+        await _context.SaveChangesAsync();
+
+        var actionText = newStatus == AppointmentStatus.Approved ? "onaylandı" : "reddedildi";
+        return (true, $"Randevu talebi başarıyla {actionText}");
+    }
+
+    public async Task<(bool Success, string Message)> CompleteAppointmentAsync(int appointmentId, string actorUserId, bool isAdmin, string examinationNote)
+    {
+        if (string.IsNullOrWhiteSpace(examinationNote)) return (false, "Muayane notu boş bırakılamaz.");
+
+        var appointment = await _context.Appointments.Include(a => a.Veterinarian).FirstOrDefaultAsync(a => a.Id == appointmentId);
+
+        if (appointment == null) return (false, "Randevu kaydı bulunamadı.");
+
+        if (!isAdmin && appointment.Veterinarian?.UserId != actorUserId) return (false, "Bu randevuya muayane notu girme yetkiniz bulunmamaktadır.");
+
+        if (appointment.Status != AppointmentStatus.Approved && appointment.Status != AppointmentStatus.Completed)
+            return (false, "Yalnızca 'Onaylandı' veya 'Tamamlandı' durumundaki randevulara muayene notu girilebilir.");
+
+        appointment.ExaminationNote = examinationNote.Trim();
+        appointment.Status = AppointmentStatus.Completed;
+        await _context.SaveChangesAsync();
+
+        return (true, "Muayene notu kaydedildi ve randevu 'Tamamlandı' olarak işaretlendi.");
     }
 }
