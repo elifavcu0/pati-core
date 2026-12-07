@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PatiCore.Models.Entities;
 using PatiCore.Models.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using PatiCore.Mcp;
 
 namespace PatiCore.Controllers;
 
@@ -113,5 +116,30 @@ public class AccountController : Controller
     public IActionResult AccessDenied()
     {
         return View();
+    }
+
+    [Authorize]
+    [HttpGet]
+    public IActionResult McpToken()
+    {
+        ViewBag.McpEndpoint = $"{Request.Scheme}://{Request.Host}/mcp";
+        return View();
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult GenerateMcpToken([FromServices] IDataProtectionProvider dataProtectionProvider)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+
+        var protector = dataProtectionProvider.CreateProtector(McpBearerAuthenticationHandler.ProtectorPurpose);
+        var expiresTicks = DateTimeOffset.UtcNow.AddHours(24).UtcTicks;
+        var token = protector.Protect($"{userId}|{expiresTicks}");
+
+        ViewBag.GeneratedToken = token;
+        ViewBag.McpEndpoint = $"{Request.Scheme}://{Request.Host}/mcp";
+        return View("McpToken");
     }
 }

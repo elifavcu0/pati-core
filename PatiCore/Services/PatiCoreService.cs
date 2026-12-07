@@ -485,4 +485,50 @@ public class PatiCoreService : IPatiCoreService
             UpcomingVaccinations = upcoming
         };
     }
+
+    public async Task<List<object>> GetServicesCatalogAsync(int? clinicId = null)
+    {
+        var query = _context.Services
+            .Include(s => s.Clinic)
+            .AsQueryable();
+
+        if (clinicId.HasValue)
+        {
+            query = query.Where(s => s.ClinicId == clinicId.Value);
+        }
+
+        return await query
+            .OrderBy(s => s.Clinic!.Name)
+            .ThenBy(s => s.Name)
+            .Select(s => (object)new
+            {
+                ServiceId = s.Id,
+                ServiceName = s.Name,
+                ClinicId = s.ClinicId,
+                ClinicName = s.Clinic != null ? s.Clinic.Name : "-",
+                DurationMinutes = s.DurationMinutes,
+                Price = s.Price
+            })
+            .ToListAsync();
+    }
+
+    public async Task<(bool Success, string Message, Appointment? Appointment)> CreateAppointmentByPetNameAsync(
+        string ownerUserId,
+        string petName,
+        int veterinarianId,
+        int serviceId,
+        DateTime appointmentDateTime)
+    {
+        if (string.IsNullOrWhiteSpace(petName))
+            return (false, "Evcil hayvan adı boş bırakılamaz.", null);
+
+        var normalized = petName.Trim().ToLower();
+        var pet = await _context.Pets
+            .FirstOrDefaultAsync(p => p.OwnerId == ownerUserId && p.Name.ToLower() == normalized);
+
+        if (pet == null)
+            return (false, $"Hesabınızda '{petName}' adında kayıtlı bir evcil hayvan bulunamadı.", null);
+
+        return await CreateAppointmentAsync(ownerUserId, pet.Id, veterinarianId, serviceId, appointmentDateTime);
+    }
 }

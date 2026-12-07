@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "MCP Yapay Zekâ Bağlantısı";
+    string? token = ViewBag.GeneratedToken as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h4 class="fw-bold text-primary mb-0">MCP (Model Context Protocol) Yapay Zekâ Bağlantısı</h4>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted">
+                    Claude Desktop, VS Code veya <strong>MCP Inspector</strong> üzerinden kendi evcil hayvanlarınızın
+                    aşı takvimini sorgulamak ve randevu oluşturmak için aşağıdaki yetkilendirme anahtarını
+                    kullanabilirsiniz.
+                </p>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">MCP Sunucu Adresi (Streamable HTTP Endpoint)</label>
+                    <input type="text" class="form-control font-monospace" value="@ViewBag.McpEndpoint" readonly />
+                </div>
+
+                <form asp-action="GenerateMcpToken" method="post" class="mb-3">
+                    <button type="submit" class="btn btn-primary">24 Saatlik Yeni MCP Bearer Token Oluştur</button>
+                </form>
+
+                @if (!string.IsNullOrEmpty(token))
+                {
+                    <div class="alert alert-success">
+                        <div class="fw-bold mb-1">Kişisel MCP Yetkilendirme Başlığınız (Header):</div>
+                        <p class="small mb-2">MCP Inspector'da <strong>Authentication / Custom Headers</strong> kısmına
+                            aşağıdaki bilgiyi yapıştırın:</p>
+                            <div class="mb-2">
+                                <span class="badge bg-dark">Header Name:</span> <code>Authorization</code>
+                            </div>
+                            <label class="small fw-semibold">Header Value:</label>
+                            <textarea class="form-control font-monospace small" rows="3" readonly>Bearer @token</textarea>
+                        </div>
+                    }
+
+                    <hr />
+                    <h6 class="fw-bold">Sunulan MCP Araçları:</h6>
+                    <ul class="small text-muted mb-0">
+                        <li><code>hizmetleri_listele(klinikId?)</code> — Kliniklerdeki hizmet ID, süre ve ücretlerini
+                            listeler.</li>
+                            <li><code>uygun_saatler(hizmetId, tarih)</code> — Seçilen gün ve hizmet için boş hekim ve saatleri
+                                getirir.</li>
+                                <li><code>asi_takvimi(hayvanAdi)</code> — Yalnızca sizin evcil hayvanınızın geçmiş ve yaklaşan
+                                    aşılarını döndürür[cite: 5].</li>
+                                    <li><code>randevu_olustur(hayvanAdi, hizmetId, veterinerId, tarihSaat)</code> — "Bekliyor" durumunda
+                                        randevu kaydı açar ve çakışmaları kontrol eder[cite: 5].</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>

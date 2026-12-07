@@ -55,4 +55,13 @@ public interface IPatiCoreService
     Task<PetVaccinationReportDto?> GetPetVaccinationReportByNameAsync(string petName, string ownerUserId);
 
     Task<List<ServiceRevenueReportDto>> GetServiceRevenueReportAsync(int? clinicId = null);
+
+    Task<List<object>> GetServicesCatalogAsync(int? clinicId = null);
+
+    Task<(bool Success, string Message, Appointment? Appointment)> CreateAppointmentByPetNameAsync(
+        string ownerUserId,
+        string petName,
+        int veterinarianId,
+        int serviceId,
+        DateTime appointmentDateTime);
 }

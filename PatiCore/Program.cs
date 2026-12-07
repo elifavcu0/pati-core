@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using PatiCore.Data;
 using PatiCore.Models.Entities;
 using PatiCore.Services;
+using Microsoft.AspNetCore.Authentication;
+using PatiCore.Mcp;
 
 // PostgreSQL ile yerel DateTime uyumluluğu için
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -40,6 +42,27 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddScoped<IPatiCoreService, PatiCoreService>();
 
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpBearerAuthenticationHandler>(
+        McpBearerAuthenticationHandler.SchemeName, null);
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpPolicy", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            McpBearerAuthenticationHandler.SchemeName,
+            IdentityConstants.ApplicationScheme);
+        policy.RequireAuthenticatedUser();
+    });
+});
+
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
+
 builder.Services.AddControllersWithViews();
 
 var trCulture = new System.Globalization.CultureInfo("tr-TR");
@@ -62,6 +85,8 @@ app.UseRouting();
 // ÖNEMLİ: Kimlik doğrulama (Authentication) her zaman yetkilendirmeden (Authorization) önce gelmelidir
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapMcp("/mcp").RequireAuthorization("McpPolicy");
 
 app.MapStaticAssets();
 
