@@ -1,4 +1,5 @@
 using PatiCore.Models.Entities;
+using PatiCore.Models.DTOs;
 
 namespace PatiCore.Services;
 
@@ -46,4 +47,12 @@ public interface IPatiCoreService
         string actorUserId,
         bool isAdmin,
         string examinationNote);
+
+    Task<List<VeterinarianDto>> GetVeterinariansAsync(int? clinicId = null, string? specialization = null);
+
+    Task<PetVaccinationReportDto?> GetPetVaccinationReportAsync(int petId, string? ownerUserId = null);
+
+    Task<PetVaccinationReportDto?> GetPetVaccinationReportByNameAsync(string petName, string ownerUserId);
+
+    Task<List<ServiceRevenueReportDto>> GetServiceRevenueReportAsync(int? clinicId = null);
 }

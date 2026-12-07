@@ -1,0 +1,198 @@
+@{
+    ViewData["Title"] = "Raporlama & REST API Paneli";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1">Klinik Raporları & REST API Entegrasyonu</h2>
+        <p class="text-muted mb-0">Bu sayfadaki tüm veriler arka plandaki <code>/api/...</code> REST uçlarından canlı
+            olarak çekilmektedir.</p>
+        </div>
+    </div>
+
+    <!-- 1. Hizmet Türüne Göre Randevu ve Ciro Raporu -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h5 class="fw-bold mb-0">1. Hizmet Türüne Göre Randevu Sayısı ve Ciro Raporu</h5>
+                <small class="text-muted">Kaynak Uç: <code>GET /api/reports/service-revenue</code></small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <select id="revenueClinicFilter" asp-items="ViewBag.Clinics" class="form-select form-select-sm"
+                        style="width: 240px;">
+                    <option value="">-- Tüm Klinikler --</option>
+                </select>
+                <button type="button" id="btnLoadRevenue" class="btn btn-sm btn-primary">Sorgula</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Klinik</th>
+                        <th>Hizmet</th>
+                        <th class="text-center">Toplam Randevu</th>
+                        <th class="text-center">Tamamlanan</th>
+                        <th class="text-center">Aktif (Bekleyen/Onaylı)</th>
+                        <th class="text-center">İptal/Red</th>
+                        <th class="text-end">Tahmini Ciro</th>
+                        <th class="text-end">Gerçekleşen Ciro</th>
+                    </tr>
+                </thead>
+                <tbody id="revenueTableBody">
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-3">Yükleniyor...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. LINQ Filtreli Hekim ve Müsait Saat Sorgulama -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">2. Uzmanlığa Göre Hekim Filtreleme (API)</h5>
+                    <small class="text-muted">Kaynak Uç: <code>GET /api/veterinarians</code></small>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-5">
+                            <select id="vetClinicFilter" asp-items="ViewBag.Clinics" class="form-select form-select-sm">
+                                <option value="">Tüm Klinikler</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <input type="text" id="vetSpecFilter" class="form-control form-control-sm"
+                                   placeholder="Uzmanlık (Örn: Cerrahi)" />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" id="btnSearchVets"
+                                    class="btn btn-sm btn-outline-primary w-100">Ara</button>
+                        </div>
+                    </div>
+                    <ul id="vetResultList" class="list-group list-group-flush small"></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">3. Tarih ve Hizmete Göre Uygun Saatler (API)</h5>
+                    <small class="text-muted">Kaynak Uç: <code>GET /api/appointments/available</code></small>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <select id="slotServiceFilter" asp-items="ViewBag.Services"
+                                    class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="date" id="slotDateFilter" value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
+                                   class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" id="btnSearchSlots"
+                                    class="btn btn-sm btn-outline-success w-100">Getir</button>
+                        </div>
+                    </div>
+                    <div id="slotResultBox" class="d-flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Canlı JSON Önizleme Kutusu (Rapor ve Test İçin) -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small text-secondary">Son API İsteği ve JSON Yanıtı (<code
+                id="lastEndpointLabel">-</code>)</span>
+                <span id="lastStatusBadge" class="badge bg-success">HTTP 200</span>
+            </div>
+            <div class="card-body bg-dark text-light p-3">
+                <pre id="jsonPreview" class="mb-0 small"
+                     style="max-height: 260px; overflow-y: auto;">Henüz sorgu yapılmadı.</pre>
+            </div>
+        </div>
+
+        @section Scripts {
+            <script>
+                function updateJsonPreview(url, status, data) {
+                    document.getElementById('lastEndpointLabel').textContent = url;
+                    const badge = document.getElementById('lastStatusBadge');
+                    badge.textContent = `HTTP ${status}`;
+                    badge.className = status >= 200 && status < 300 ? 'badge bg-success' : 'badge bg-danger';
+                    document.getElementById('jsonPreview').textContent = JSON.stringify(data, null, 2);
+                }
+
+                async function loadRevenueReport() {
+                    const clinicId = document.getElementById('revenueClinicFilter').value;
+                    const url = `/api/reports/service-revenue` + (clinicId ? `?clinicId=${clinicId}` : '');
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    updateJsonPreview(url, res.status, data);
+
+                    const tbody = document.getElementById('revenueTableBody');
+                    if (!data.length) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">Kayıt bulunamadı.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = data.map(r => `
+                                                                                                                                                                                                    <tr>
+                                                                                                                                                                                                        <td><span class="badge bg-light text-primary border">${r.clinicName}</span></td>
+                                                                                                                                                                                                        <td class="fw-semibold">${r.serviceName}</td>
+                                                                                                                                                                                                        <td class="text-center">${r.totalAppointments}</td>
+                                                                                                                                                                                                        <td class="text-center text-success fw-semibold">${r.completedAppointments}</td>
+                                                                                                                                                                                                        <td class="text-center">${r.activeAppointments}</td>
+                                                                                                                                                                                                        <td class="text-center text-muted">${r.cancelledOrRejectedAppointments}</td>
+                                                                                                                                                                                                        <td class="text-end">${r.potentialRevenue.toFixed(2)} ₺</td>
+                                                                                                                                                                                                        <td class="text-end fw-bold text-success">${r.realizedRevenue.toFixed(2)} ₺</td>
+                                                                                                                                                                                                    </tr>
+                                                                                                                                                                                                `).join('');
+                }
+
+                async function searchVets() {
+                    const clinicId = document.getElementById('vetClinicFilter').value;
+                    const spec = document.getElementById('vetSpecFilter').value.trim();
+                    const params = new URLSearchParams();
+                    if (clinicId) params.append('clinicId', clinicId);
+                    if (spec) params.append('specialization', spec);
+
+                    const url = `/api/veterinarians` + (params.toString() ? `?${params.toString()}` : '');
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    updateJsonPreview(url, res.status, data);
+
+                    const list = document.getElementById('vetResultList');
+                    list.innerHTML = data.length
+                        ? data.map(v => `<li class="list-group-item"><strong>${v.fullName}</strong> (${v.clinicName}) — <span class="text-muted">${v.specialization}</span></li>`).join('')
+                        : '<li class="list-group-item text-muted">Eşleşen hekim bulunamadı.</li>';
+                }
+
+                async function searchSlots() {
+                    const serviceId = document.getElementById('slotServiceFilter').value;
+                    const date = document.getElementById('slotDateFilter').value;
+                    if (!serviceId || !date) return;
+
+                    const url = `/api/appointments/available?serviceId=${serviceId}&date=${date}`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    updateJsonPreview(url, res.status, data);
+
+                    const box = document.getElementById('slotResultBox');
+                    box.innerHTML = (res.ok && data.length)
+                        ? data.map(s => `<span class="badge bg-success-subtle text-success border border-success-subtle p-2">${s.startTime} - ${s.endTime} (${s.veterinarianName})</span>`).join('')
+                        : '<span class="text-muted small">Uygun saat dilimi bulunamadı.</span>';
+                }
+
+                document.getElementById('btnLoadRevenue').addEventListener('click', loadRevenueReport);
+                document.getElementById('btnSearchVets').addEventListener('click', searchVets);
+                document.getElementById('btnSearchSlots').addEventListener('click', searchSlots);
+
+                loadRevenueReport();
+                searchVets();
+            </script>
+        }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PatiCore.Data;
 using PatiCore.Models.Entities;
+using PatiCore.Models.DTOs;
 
 namespace PatiCore.Services;
 
@@ -323,5 +324,165 @@ public class PatiCoreService : IPatiCoreService
         await _context.SaveChangesAsync();
 
         return (true, "Muayene notu kaydedildi ve randevu 'Tamamlandı' olarak işaretlendi.");
+    }
+
+    public async Task<List<VeterinarianDto>> GetVeterinariansAsync(int? clinicId = null, string? specialization = null)
+    {
+        var query = _context.Veterinarians
+            .Include(v => v.Clinic)
+            .Include(v => v.VeterinarianServices)
+                .ThenInclude(vs => vs.Service)
+            .AsQueryable();
+
+        if (clinicId.HasValue)
+        {
+            query = query.Where(v => v.ClinicId == clinicId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(specialization))
+        {
+            var term = specialization.Trim().ToLower();
+            query = query.Where(v => v.Specialization.ToLower().Contains(term));
+        }
+
+        return await query
+            .OrderBy(v => v.Clinic!.Name)
+            .ThenBy(v => v.FullName)
+            .Select(v => new VeterinarianDto
+            {
+                Id = v.Id,
+                FullName = v.FullName,
+                Specialization = v.Specialization,
+                Bio = v.Bio,
+                ClinicId = v.ClinicId,
+                ClinicName = v.Clinic != null ? v.Clinic.Name : "-",
+                Services = v.VeterinarianServices
+                    .Where(vs => vs.Service != null)
+                    .Select(vs => vs.Service!.Name)
+                    .OrderBy(name => name)
+                    .ToList()
+            })
+            .ToListAsync();
+    }
+
+    public async Task<PetVaccinationReportDto?> GetPetVaccinationReportAsync(int petId, string? ownerUserId = null)
+    {
+        var query = _context.Pets
+            .Include(p => p.Vaccinations)
+            .Where(p => p.Id == petId);
+
+        if (!string.IsNullOrEmpty(ownerUserId))
+        {
+            query = query.Where(p => p.OwnerId == ownerUserId);
+        }
+
+        var pet = await query.FirstOrDefaultAsync();
+        if (pet == null)
+            return null;
+
+        return MapToVaccinationReport(pet);
+    }
+
+    public async Task<PetVaccinationReportDto?> GetPetVaccinationReportByNameAsync(string petName, string ownerUserId)
+    {
+        if (string.IsNullOrWhiteSpace(petName))
+            return null;
+
+        var normalized = petName.Trim().ToLower();
+        var pet = await _context.Pets
+            .Include(p => p.Vaccinations)
+            .FirstOrDefaultAsync(p => p.OwnerId == ownerUserId && p.Name.ToLower() == normalized);
+
+        if (pet == null)
+            return null;
+
+        return MapToVaccinationReport(pet);
+    }
+
+    public async Task<List<ServiceRevenueReportDto>> GetServiceRevenueReportAsync(int? clinicId = null)
+    {
+        var servicesQuery = _context.Services
+            .Include(s => s.Clinic)
+            .AsQueryable();
+
+        if (clinicId.HasValue)
+        {
+            servicesQuery = servicesQuery.Where(s => s.ClinicId == clinicId.Value);
+        }
+
+        var services = await servicesQuery
+            .OrderBy(s => s.Clinic!.Name)
+            .ThenBy(s => s.Name)
+            .ToListAsync();
+
+        var serviceIds = services.Select(s => s.Id).ToList();
+
+        var appointments = await _context.Appointments
+            .Where(a => serviceIds.Contains(a.ServiceId))
+            .ToListAsync();
+
+        return services.Select(s =>
+        {
+            var srvAppointments = appointments.Where(a => a.ServiceId == s.Id).ToList();
+
+            return new ServiceRevenueReportDto
+            {
+                ServiceId = s.Id,
+                ServiceName = s.Name,
+                ClinicName = s.Clinic?.Name ?? "-",
+                TotalAppointments = srvAppointments.Count,
+                CompletedAppointments = srvAppointments.Count(a => a.Status == AppointmentStatus.Completed),
+                ActiveAppointments = srvAppointments.Count(a => a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved),
+                CancelledOrRejectedAppointments = srvAppointments.Count(a => a.Status == AppointmentStatus.Cancelled || a.Status == AppointmentStatus.Rejected),
+                PotentialRevenue = srvAppointments
+                    .Where(a => a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Rejected)
+                    .Sum(a => a.Price),
+                RealizedRevenue = srvAppointments
+                    .Where(a => a.Status == AppointmentStatus.Completed)
+                    .Sum(a => a.Price)
+            };
+        }).ToList();
+    }
+
+    private static PetVaccinationReportDto MapToVaccinationReport(Pet pet)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var past = pet.Vaccinations
+            .OrderByDescending(v => v.AdministeredDate)
+            .Select(v => new VaccinationItemDto
+            {
+                Id = v.Id,
+                VaccineName = v.VaccineName,
+                AdministeredDate = v.AdministeredDate,
+                NextDueDate = v.NextDueDate,
+                Status = "Uygulandı",
+                Notes = v.Notes
+            })
+            .ToList();
+
+        var upcoming = pet.Vaccinations
+            .Where(v => v.NextDueDate.HasValue && v.NextDueDate.Value >= today)
+            .OrderBy(v => v.NextDueDate)
+            .Select(v => new VaccinationItemDto
+            {
+                Id = v.Id,
+                VaccineName = v.VaccineName,
+                AdministeredDate = v.AdministeredDate,
+                NextDueDate = v.NextDueDate,
+                Status = v.NextDueDate!.Value <= today.AddDays(30) ? "Yaklaşıyor (30 gün içinde)" : "Planlandı",
+                Notes = v.Notes
+            })
+            .ToList();
+
+        return new PetVaccinationReportDto
+        {
+            PetId = pet.Id,
+            PetName = pet.Name,
+            Species = pet.Species,
+            Breed = pet.Breed,
+            PastVaccinations = past,
+            UpcomingVaccinations = upcoming
+        };
     }
 }
