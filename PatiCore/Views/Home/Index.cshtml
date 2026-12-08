@@ -1,8 +1,165 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using PatiCore.Models.Entities
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var clinics = ViewBag.Clinics as List<Clinic> ?? new();
+    var services = ViewBag.Services as List<Service> ?? new();
+    var veterinarians = ViewBag.Veterinarians as List<Veterinarian> ?? new();
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- Hero (Karşılama) Alanı -->
+<div class="p-4 p-md-5 mb-4 rounded-4 bg-primary text-white shadow-sm">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge bg-light text-primary fw-semibold mb-2 px-3 py-2">PatiCore Veteriner Sağlık Ağı</span>
+            <h1 class="display-5 fw-bold mb-3">Minik Dostlarınız İçin Modern Klinik ve Takip Sistemi</h1>
+            <p class="lead mb-4 opacity-90">
+                Çoklu klinik altyapımız, uzman veteriner hekim kadromuz, dijital aşı takvimimiz ve çakışma kontrollü
+                çevrimiçi randevu sistemimizle evcil hayvanlarınızın sağlığı her an güvende.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Admin" asp-action="Index" class="btn btn-light btn-lg fw-semibold text-primary">Admin
+                            Paneline Git</a>
+                            <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-light btn-lg">Raporlar & API</a>
+                        }
+                    else if (User.IsInRole("Veteriner"))
+                        {
+                            <a asp-controller="VetPanel" asp-action="Index"
+                               class="btn btn-light btn-lg fw-semibold text-primary">Hekim Randevu Paneli</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Appointments" asp-action="Create"
+                               class="btn btn-light btn-lg fw-semibold text-primary">+ Hemen Randevu Al</a>
+                            <a asp-controller="Pets" asp-action="Index" class="btn btn-outline-light btn-lg">Evcil Hayvanlarım</a>
+                        }
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Register"
+                           class="btn btn-light btn-lg fw-semibold text-primary">Ücretsiz Üye Ol</a>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg">Giriş Yap</a>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block text-center">
+                <div class="bg-white bg-opacity-10 rounded-4 p-4 border border-white border-opacity-25">
+                    <div style="font-size: 4.5rem;">🐾</div>
+                    <div class="fw-bold fs-5 mt-2">@clinics.Count Klinik Şubesi</div>
+                    <div class="small opacity-75">@veterinarians.Count Uzman Hekim • @services.Count+ Hizmet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kliniklerimiz -->
+    <div class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="fw-bold text-primary mb-0">Klinik Şubelerimiz</h3>
+                <small class="text-muted">Size en yakın şubemizin çalışma saatlerini ve iletişim bilgilerini
+                    inceleyin.</small>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                @foreach (var clinic in clinics)
+                {
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="fw-bold text-dark mb-0">@clinic.Name</h5>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        @clinic.OpeningTime.ToString("HH:mm") - @clinic.ClosingTime.ToString("HH:mm")
+                                    </span>
+                                </div>
+                                <p class="text-muted small mb-2">@clinic.Address</p>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                                    <span class="fw-semibold text-secondary">Tel: @clinic.Phone</span>
+                                    <div>
+                                        <span class="badge bg-info text-dark">@clinic.Veterinarians.Count Hekim</span>
+                                        <span class="badge bg-primary">@clinic.Services.Count Hizmet</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Sunulan Hizmetler -->
+        <div class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="fw-bold text-primary mb-0">Öne Çıkan Veteriner Hizmetlerimiz</h3>
+                    <small class="text-muted">Kliniklerimizde uygulanan muayene, aşılama ve bakım hizmetleri</small>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                @foreach (var srv in services)
+                {
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <span class="badge bg-light text-primary border mb-2">@srv.Clinic?.Name</span>
+                                <h5 class="fw-bold mb-1">@srv.Name</h5>
+                                <p class="text-muted small mb-3">
+                                    @(string.IsNullOrWhiteSpace(srv.Description) ? "Uzman hekimlerimiz tarafından modern ekipmanlarla uygulanır." : srv.Description)
+                                </p>
+                            </div>
+                            <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center pb-3">
+                                <span class="text-muted small">Süre: <strong>@srv.DurationMinutes dk</strong></span>
+                                <span class="fw-bold text-success fs-6">@srv.Price.ToString("N2") ₺</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Veteriner Hekim Kadromuz -->
+        <div class="mb-4">
+            <div class="mb-3">
+                <h3 class="fw-bold text-primary mb-0">Uzman Veteriner Hekim Kadromuz</h3>
+                <small class="text-muted">Alanında deneyimli hekimlerimiz ve verdikleri hizmetler</small>
+            </div>
+
+            <div class="row g-3">
+                @foreach (var vet in veterinarians)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center me-3"
+                                         style="width: 48px; height: 48px; font-size: 1.2rem;">
+                                        🩺
+                                    </div>
+                                    <div>
+                                        <h5 class="fw-bold mb-0">@vet.FullName</h5>
+                                        <small class="text-primary fw-semibold">@vet.Specialization</small>
+                                    </div>
+                                </div>
+                                <p class="small text-muted mb-2"><strong>Klinik:</strong> @vet.Clinic?.Name</p>
+                                @if (!string.IsNullOrWhiteSpace(vet.Bio))
+                                {
+                                    <p class="small text-secondary mb-2">@vet.Bio</p>
+                                }
+                                <div class="mt-2">
+                                    @foreach (var vs in vet.VeterinarianServices)
+                                    {
+                                        <span class="badge bg-light text-dark border me-1 mb-1">@vs.Service?.Name</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
