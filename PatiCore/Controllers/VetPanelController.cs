@@ -217,6 +217,10 @@ public class VetPanelController : Controller
 
         if (!ModelState.IsValid)
         {
+            // Hataları sessizce yutmak yerine kullanıcıya göster (_Layout TempData["Error"] mesajını gösterir)
+            TempData["Error"] = string.Join(" ", ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage));
             return RedirectToAction(nameof(Examine), new { id = model.AppointmentId });
         }
 

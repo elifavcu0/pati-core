@@ -134,7 +134,26 @@
             <small class="text-muted">@app.Veterinarian?.Clinic?.Name</small>
         </td>
         <td>@app.Service?.Name</td>
-        <td>@app.Status</td>
+        <td>
+            @switch (app.Status)
+            {
+                case AppointmentStatus.Pending:
+                    <span class="badge bg-warning text-dark">Bekliyor</span>
+                    break;
+                case AppointmentStatus.Approved:
+                    <span class="badge bg-success">Onaylandı</span>
+                    break;
+                case AppointmentStatus.Rejected:
+                    <span class="badge bg-danger">Reddedildi</span>
+                    break;
+                case AppointmentStatus.Completed:
+                    <span class="badge bg-primary">Tamamlandı</span>
+                    break;
+                case AppointmentStatus.Cancelled:
+                    <span class="badge bg-secondary">İptal Edildi</span>
+                    break;
+            }
+        </td>
         <td class="small">@(string.IsNullOrWhiteSpace(app.ExaminationNote) ? "-" : app.ExaminationNote)</td>
     </tr>
                 }

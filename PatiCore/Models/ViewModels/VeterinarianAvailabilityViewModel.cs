@@ -3,8 +3,9 @@ namespace PatiCore.Models.ViewModels;
 public class VeterinarianAvailabilityViewModel
 {
     public int VeterinarianId { get; set; }
-    public string VeterinarianName { get; set; } = string.Empty;
-    public string ClinicName { get; set; } = string.Empty;
+    // Formdan gönderilmeyen başlık alanları; controller tarafından doldurulur
+    public string? VeterinarianName { get; set; }
+    public string? ClinicName { get; set; }
     public TimeOnly ClinicOpeningTime { get; set; }
     public TimeOnly ClinicClosingTime { get; set; }
     public List<DayAvailabilityItem> Days { get; set; } = new();
