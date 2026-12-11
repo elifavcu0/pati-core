@@ -1,30 +1,417 @@
+/* =====================================================================
+   PatiCore — Klinik Teması
+   Bootstrap 5.3 üzerine yazılmış renk ve bileşen teması.
+   Palet: kurumsal mavi (ana renk), lacivert (gezinme),
+   nane yeşili (vurgu), açık gri-mavi zemin.
+   ===================================================================== */
+
+/* ---------- 1. Renk değişkenleri ---------- */
+:root,
+[data-bs-theme=light] {
+  /* PatiCore paleti */
+  --pc-primary: #2563a8;
+  --pc-primary-dark: #1d4f87;
+  --pc-primary-darker: #163d69;
+  --pc-primary-light: #e6eef8;
+  --pc-navy: #14233d;
+  --pc-navy-2: #1e3a63;
+  --pc-accent: #2bb3a3;
+  --pc-accent-dark: #1f9184;
+  --pc-bg: #f4f6fa;
+  --pc-surface: #ffffff;
+  --pc-border: #e2e8f0;
+  --pc-text: #1e293b;
+  --pc-muted: #64748b;
+  --pc-radius: .75rem;
+  --pc-shadow-sm: 0 1px 2px rgba(20, 35, 61, .06), 0 2px 8px rgba(20, 35, 61, .05);
+  --pc-shadow-md: 0 6px 20px rgba(20, 35, 61, .10);
+
+  /* Bootstrap ana renklerini palete bağla */
+  --bs-primary: #2563a8;
+  --bs-primary-rgb: 37, 99, 168;
+  --bs-secondary: #5c6f76;
+  --bs-secondary-rgb: 92, 111, 118;
+  --bs-success: #2a9d6f;
+  --bs-success-rgb: 42, 157, 111;
+  --bs-info: #3d8fb8;
+  --bs-info-rgb: 61, 143, 184;
+  --bs-warning: #e9a23b;
+  --bs-warning-rgb: 233, 162, 59;
+  --bs-danger: #d1495b;
+  --bs-danger-rgb: 209, 73, 91;
+  --bs-dark: #14233d;
+  --bs-dark-rgb: 20, 35, 61;
+  --bs-light: #f4f6fa;
+  --bs-light-rgb: 244, 246, 250;
+
+  --bs-primary-text-emphasis: #163d69;
+  --bs-success-text-emphasis: #1a6b4a;
+  --bs-info-text-emphasis: #235f7d;
+  --bs-warning-text-emphasis: #8a5a12;
+  --bs-danger-text-emphasis: #8f2433;
+  --bs-secondary-text-emphasis: #36454b;
+
+  --bs-primary-bg-subtle: #e6eef8;
+  --bs-success-bg-subtle: #e2f4ec;
+  --bs-info-bg-subtle: #e3f0f7;
+  --bs-warning-bg-subtle: #fdf1df;
+  --bs-danger-bg-subtle: #fbe7ea;
+  --bs-secondary-bg-subtle: #eef2f2;
+
+  --bs-primary-border-subtle: #a9c3e3;
+  --bs-success-border-subtle: #a9dcc6;
+  --bs-info-border-subtle: #b0d3e5;
+  --bs-warning-border-subtle: #f5d29f;
+  --bs-danger-border-subtle: #eeb2bb;
+  --bs-secondary-border-subtle: #d3dcdd;
+
+  --bs-body-color: #1e293b;
+  --bs-body-color-rgb: 30, 41, 59;
+  --bs-body-bg: #f4f6fa;
+  --bs-secondary-color: rgba(30, 41, 59, .70);
+  --bs-tertiary-bg: #eef2f8;
+  --bs-border-color: #e2e8f0;
+  --bs-link-color: #2563a8;
+  --bs-link-color-rgb: 37, 99, 168;
+  --bs-link-hover-color: #1d4f87;
+  --bs-link-hover-color-rgb: 29, 79, 135;
+  --bs-focus-ring-color: rgba(37, 99, 168, .25);
+  --bs-border-radius: .5rem;
+  --bs-border-radius-lg: .75rem;
+
+  --bs-body-font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- 2. Temel ---------- */
 html {
   font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus,
-.btn:active:focus,
-.btn-link.nav-link:focus,
-.form-control:focus,
-.form-check-input:focus {
-  box-shadow:
-    0 0 0 0.1rem white,
-    0 0 0 0.25rem #258cfb;
-}
-
-html {
   position: relative;
   min-height: 100%;
 }
 
+@media (min-width: 768px) {
+  html {
+    font-size: 15px;
+  }
+}
+
 body {
-  margin-bottom: 60px;
+  background-color: var(--pc-bg) !important;
+  color: var(--pc-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--pc-navy);
+  letter-spacing: -.01em;
+}
+
+.text-white h1, .text-white .h1, .text-white h2, .text-white h3 {
+  color: #fff;
+}
+
+a {
+  color: var(--pc-primary);
+}
+
+a:hover {
+  color: var(--pc-primary-dark);
+}
+
+.text-muted {
+  color: var(--pc-muted) !important;
+}
+
+::selection {
+  background: rgba(37, 99, 168, .18);
+}
+
+/* ---------- 3. Üst menü ---------- */
+.pc-navbar {
+  background: linear-gradient(100deg, var(--pc-navy) 0%, var(--pc-navy-2) 60%, var(--pc-primary-dark) 100%) !important;
+  border-bottom: 3px solid var(--pc-accent);
+  padding-top: .65rem;
+  padding-bottom: .65rem;
+}
+
+.pc-navbar .navbar-brand {
+  font-size: 1.35rem;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.pc-navbar .navbar-brand .pc-brand-accent {
+  color: var(--pc-accent);
+}
+
+.pc-navbar .nav-link {
+  color: rgba(255, 255, 255, .82) !important;
+  border-radius: .4rem;
+  padding: .45rem .75rem !important;
+  margin: 0 .1rem;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.pc-navbar .nav-link:hover,
+.pc-navbar .nav-link:focus {
+  color: #fff !important;
+  background-color: rgba(255, 255, 255, .10);
+}
+
+.pc-navbar .nav-link.pc-nav-mcp {
+  color: var(--pc-accent) !important;
+}
+
+.pc-navbar .badge.bg-light {
+  background-color: rgba(255, 255, 255, .15) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, .25);
+  font-weight: 500;
+}
+
+.pc-navbar .btn-light {
+  background-color: var(--pc-accent);
+  border-color: var(--pc-accent);
+  color: var(--pc-navy) !important;
+}
+
+.pc-navbar .btn-light:hover {
+  background-color: var(--pc-accent-dark);
+  border-color: var(--pc-accent-dark);
+  color: #fff !important;
+}
+
+/* ---------- 4. Butonlar ---------- */
+.btn {
+  font-weight: 500;
+  border-radius: .5rem;
+  transition: all .15s ease;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--pc-primary);
+  --bs-btn-border-color: var(--pc-primary);
+  --bs-btn-hover-bg: var(--pc-primary-dark);
+  --bs-btn-hover-border-color: var(--pc-primary-dark);
+  --bs-btn-active-bg: var(--pc-primary-darker);
+  --bs-btn-active-border-color: var(--pc-primary-darker);
+  --bs-btn-disabled-bg: var(--pc-primary);
+  --bs-btn-disabled-border-color: var(--pc-primary);
+  --bs-btn-focus-shadow-rgb: 37, 99, 168;
+  box-shadow: 0 2px 6px rgba(37, 99, 168, .25);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--pc-primary);
+  --bs-btn-border-color: var(--pc-primary);
+  --bs-btn-hover-bg: var(--pc-primary);
+  --bs-btn-hover-border-color: var(--pc-primary);
+  --bs-btn-active-bg: var(--pc-primary-dark);
+  --bs-btn-active-border-color: var(--pc-primary-dark);
+  --bs-btn-disabled-color: var(--pc-primary);
+  --bs-btn-disabled-border-color: var(--pc-primary);
+  --bs-btn-focus-shadow-rgb: 37, 99, 168;
+}
+
+.btn-secondary {
+  --bs-btn-bg: #5c6f76;
+  --bs-btn-border-color: #5c6f76;
+  --bs-btn-hover-bg: #4a5b61;
+  --bs-btn-hover-border-color: #4a5b61;
+  --bs-btn-active-bg: #3e4d52;
+  --bs-btn-active-border-color: #3e4d52;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #4a5b61;
+  --bs-btn-border-color: #c9d4d5;
+  --bs-btn-hover-color: var(--pc-navy);
+  --bs-btn-hover-bg: #eaf0f0;
+  --bs-btn-hover-border-color: #b5c3c4;
+  --bs-btn-active-color: var(--pc-navy);
+  --bs-btn-active-bg: #dde6e6;
+  --bs-btn-active-border-color: #b5c3c4;
+}
+
+.btn-success {
+  --bs-btn-bg: #2a9d6f;
+  --bs-btn-border-color: #2a9d6f;
+  --bs-btn-hover-bg: #22835c;
+  --bs-btn-hover-border-color: #22835c;
+  --bs-btn-active-bg: #1c6e4d;
+  --bs-btn-active-border-color: #1c6e4d;
+}
+
+.btn-outline-success {
+  --bs-btn-color: #22835c;
+  --bs-btn-border-color: #2a9d6f;
+  --bs-btn-hover-bg: #2a9d6f;
+  --bs-btn-hover-border-color: #2a9d6f;
+  --bs-btn-active-bg: #22835c;
+  --bs-btn-active-border-color: #22835c;
+}
+
+.btn-danger {
+  --bs-btn-bg: #d1495b;
+  --bs-btn-border-color: #d1495b;
+  --bs-btn-hover-bg: #b73a4b;
+  --bs-btn-hover-border-color: #b73a4b;
+  --bs-btn-active-bg: #9e3040;
+  --bs-btn-active-border-color: #9e3040;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #b73a4b;
+  --bs-btn-border-color: #e3a0aa;
+  --bs-btn-hover-bg: #d1495b;
+  --bs-btn-hover-border-color: #d1495b;
+  --bs-btn-active-bg: #b73a4b;
+  --bs-btn-active-border-color: #b73a4b;
+}
+
+.btn-warning {
+  --bs-btn-bg: #e9a23b;
+  --bs-btn-border-color: #e9a23b;
+  --bs-btn-hover-bg: #d68e26;
+  --bs-btn-hover-border-color: #d68e26;
+}
+
+.btn-outline-warning {
+  --bs-btn-color: #b5751a;
+  --bs-btn-border-color: #e9a23b;
+  --bs-btn-hover-bg: #e9a23b;
+  --bs-btn-hover-border-color: #e9a23b;
+  --bs-btn-hover-color: #fff;
+}
+
+.btn-info {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #3d8fb8;
+  --bs-btn-border-color: #3d8fb8;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #30789c;
+  --bs-btn-hover-border-color: #30789c;
+}
+
+.btn-outline-info {
+  --bs-btn-color: #30789c;
+  --bs-btn-border-color: #3d8fb8;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #3d8fb8;
+  --bs-btn-hover-border-color: #3d8fb8;
+}
+
+.btn:focus-visible,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  box-shadow: 0 0 0 .2rem rgba(37, 99, 168, .22);
+}
+
+/* ---------- 5. Kartlar ---------- */
+.card {
+  border-color: var(--pc-border);
+  border-radius: var(--pc-radius);
+  background-color: var(--pc-surface);
+  transition: transform .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+
+.card.shadow-sm,
+.shadow-sm {
+  box-shadow: var(--pc-shadow-sm) !important;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--pc-shadow-md) !important;
+}
+
+/* Form ve tablo kartları sabit kalsın */
+.card:has(form):hover,
+.card:has(table):hover {
+  transform: none;
+}
+
+.card-header {
+  border-bottom: 1px solid var(--pc-border);
+  color: var(--pc-navy);
+  font-weight: 600;
+  position: relative;
+}
+
+.card-header.bg-white {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafd 100%) !important;
+}
+
+.card-header.bg-white::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .6rem;
+  bottom: .6rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--pc-primary);
+}
+
+.card-footer {
+  border-top-color: var(--pc-border);
+}
+
+/* ---------- 6. Tablolar ---------- */
+.table {
+  --bs-table-hover-bg: rgba(37, 99, 168, .045);
+  --bs-table-striped-bg: rgba(37, 99, 168, .03);
+  border-color: var(--pc-border);
+  vertical-align: middle;
+}
+
+.table-light {
+  --bs-table-color: var(--pc-navy);
+  --bs-table-bg: #e6eef8;
+  --bs-table-border-color: #d3deec;
+}
+
+.table > thead th {
+  font-size: .78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--pc-navy-2);
+  white-space: nowrap;
+}
+
+.table-responsive {
+  border-radius: var(--pc-radius);
+}
+
+/* ---------- 7. Formlar ---------- */
+.form-control,
+.form-select {
+  border-color: #cdd8e6;
+  border-radius: .5rem;
+  padding: .55rem .8rem;
+  background-color: #fff;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--pc-primary);
+}
+
+.form-label,
+.control-label {
+  font-weight: 500;
+  color: #334155;
+  margin-bottom: .35rem;
+}
+
+.form-check-input:checked {
+  background-color: var(--pc-primary);
+  border-color: var(--pc-primary);
 }
 
 .form-floating > .form-control-plaintext::placeholder,
@@ -38,12 +425,154 @@ body {
   text-align: start;
 }
 
-.card {
-  transition:
-    transform 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out;
+.field-validation-error {
+  font-size: .85rem;
 }
 
-.card:hover {
-  transform: translateY(-2px);
+/* ---------- 8. Rozetler, uyarılar, listeler ---------- */
+.badge {
+  font-weight: 600;
+  letter-spacing: .02em;
+  border-radius: .4rem;
+  padding: .4em .65em;
+}
+
+.badge.bg-info {
+  color: #fff !important;
+}
+
+.alert {
+  border-radius: var(--pc-radius);
+  border-width: 0 0 0 4px;
+  box-shadow: var(--pc-shadow-sm);
+}
+
+.alert-success { border-left-color: var(--bs-success); }
+.alert-danger { border-left-color: var(--bs-danger); }
+.alert-warning { border-left-color: var(--bs-warning); }
+.alert-info { border-left-color: var(--bs-info); }
+.alert-light { border-left-color: var(--pc-primary); background-color: #fff; }
+
+.list-group-item {
+  border-color: var(--pc-border);
+}
+
+.list-group-item.active {
+  background-color: var(--pc-primary);
+  border-color: var(--pc-primary);
+}
+
+.nav-pills .nav-link.active,
+.nav-pills .show > .nav-link {
+  background-color: var(--pc-primary);
+}
+
+.nav-tabs .nav-link.active {
+  color: var(--pc-primary);
+  border-top: 2px solid var(--pc-primary);
+}
+
+.page-link {
+  color: var(--pc-primary);
+}
+
+.page-item.active .page-link {
+  background-color: var(--pc-primary);
+  border-color: var(--pc-primary);
+}
+
+/* ---------- 9. Ana sayfa karşılama alanı ---------- */
+.pc-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--pc-navy) 0%, var(--pc-navy-2) 45%, var(--pc-primary) 100%) !important;
+  box-shadow: var(--pc-shadow-md) !important;
+}
+
+.pc-hero::after {
+  content: "";
+  position: absolute;
+  right: -120px;
+  top: -120px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(43, 179, 163, .35) 0%, rgba(43, 179, 163, 0) 70%);
+  pointer-events: none;
+}
+
+.pc-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.pc-hero .badge.bg-light {
+  background-color: rgba(43, 179, 163, .18) !important;
+  color: #b8efe8 !important;
+  border: 1px solid rgba(43, 179, 163, .45);
+}
+
+.pc-hero .btn-light {
+  background-color: var(--pc-accent);
+  border-color: var(--pc-accent);
+  color: var(--pc-navy) !important;
+  box-shadow: 0 4px 14px rgba(31, 145, 132, .35);
+}
+
+.pc-hero .btn-light:hover {
+  background-color: var(--pc-accent-dark);
+  border-color: var(--pc-accent-dark);
+  color: #fff !important;
+}
+
+.pc-hero .lead {
+  color: rgba(255, 255, 255, .88);
+}
+
+/* ---------- 10. Alt bilgi ---------- */
+.pc-footer {
+  background-color: var(--pc-navy) !important;
+  color: rgba(255, 255, 255, .7) !important;
+  border-top: 3px solid var(--pc-primary) !important;
+}
+
+.pc-footer strong {
+  color: #fff;
+}
+
+.pc-footer .pc-brand-accent {
+  color: var(--pc-accent);
+}
+
+/* ---------- 11. Kod / rapor blokları ---------- */
+.bg-dark {
+  background-color: #111d33 !important;
+}
+
+code {
+  color: #b5466b;
+}
+
+.bg-dark code,
+.text-light code {
+  color: #b8efe8;
+}
+
+/* ---------- 12. Kaydırma çubuğu ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e9edf4;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b3c2d6;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pc-primary);
 }

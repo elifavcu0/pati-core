@@ -11,16 +11,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - PatiCore</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/PatiCore.styles.css" asp-append-version="true" />
 </head>
 
-<body class="d-flex flex-column min-vh-100 bg-light">
+<body class="d-flex flex-column min-vh-100">
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <nav class="navbar navbar-expand-lg navbar-dark pc-navbar shadow-sm">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">🐾 PatiCore</a>
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">🐾 Pati<span class="pc-brand-accent">Core</span></a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
                         aria-controls="mainNavbar" aria-expanded="false" aria-label="Menüyü Aç">
                     <span class="navbar-toggler-icon"></span>
@@ -94,7 +97,7 @@
                                                 </span>
                                             </li>
                                             <li class="nav-item">
-                                                <a class="nav-link text-info fw-semibold" asp-controller="Account"
+                                                <a class="nav-link pc-nav-mcp fw-semibold" asp-controller="Account"
                                                    asp-action="McpToken">MCP Bağlantısı</a>
                                             </li>
                                             <li class="nav-item">
@@ -140,9 +143,11 @@
                         </main>
                     </div>
 
-                    <footer class="border-top footer text-muted bg-white py-3 mt-auto">
+                    <footer class="pc-footer py-4 mt-auto">
                         <div class="container text-center small">
-                            © 2026 - PatiCore Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+                            <strong>🐾 Pati<span class="pc-brand-accent">Core</span></strong>
+                            <span class="mx-2">•</span>
+                            © 2026 Veteriner Kliniği Randevu ve Hasta Takip Sistemi
                         </div>
                     </footer>
 
