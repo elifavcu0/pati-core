@@ -4,6 +4,7 @@
 - **Adı Soyadı:** Elif Avcu
 - **Ders Grubu:** 2A
 - **GitHub Bağlantısı:** https://github.com/elifavcu0/pati-core
+- **Demo Link:** https://paticore.com.tr/
 
 ## 1. Proje Hakkında
 
