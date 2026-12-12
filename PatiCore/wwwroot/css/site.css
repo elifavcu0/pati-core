@@ -144,6 +144,7 @@ a:hover {
   border-radius: .4rem;
   padding: .45rem .75rem !important;
   margin: 0 .1rem;
+  white-space: nowrap;
   transition: background-color .15s ease, color .15s ease;
 }
 
@@ -155,6 +156,43 @@ a:hover {
 
 .pc-navbar .nav-link.pc-nav-mcp {
   color: var(--pc-accent) !important;
+}
+
+.pc-navbar .dropdown-menu {
+  border-color: var(--pc-border);
+  border-radius: .6rem;
+  box-shadow: var(--pc-shadow-md);
+}
+
+.pc-navbar .dropdown-item:hover,
+.pc-navbar .dropdown-item:focus {
+  background-color: var(--pc-primary-light);
+  color: var(--pc-primary-dark);
+}
+
+/* sağdaki kullanıcı alanı */
+.pc-navbar .pc-nav-user {
+  gap: .75rem;
+}
+
+.pc-navbar .pc-nav-user .navbar-text,
+.pc-navbar .pc-nav-user .btn {
+  white-space: nowrap;
+}
+
+/* küçük ekranda menü alt alta açılıyor */
+@media (max-width: 1199.98px) {
+  .pc-navbar .pc-nav-user {
+    align-items: flex-start;
+    margin-top: .5rem;
+    padding: .75rem .75rem 0;
+    border-top: 1px solid rgba(255, 255, 255, .15);
+  }
+
+  .pc-navbar .pc-nav-user .nav-link {
+    margin: 0;
+    padding-left: 0 !important;
+  }
 }
 
 .pc-navbar .badge.bg-light {

@@ -33,7 +33,7 @@ public static class DbInitializer
             {
                 UserName = adminEmail,
                 Email = adminEmail,
-                FullName = "Elif Avcu (Admin)",
+                FullName = "Elif Avcu",
                 EmailConfirmed = true
             };
 
