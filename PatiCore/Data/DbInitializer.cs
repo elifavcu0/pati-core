@@ -13,10 +13,9 @@ public static class DbInitializer
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-        // Bekleyen migration varsa otomatik uygula
+        // veritabanı yoksa oluşturur, eksik migration varsa uygular
         await context.Database.MigrateAsync();
 
-        // 1. ROLLERİ OLUŞTUR (Admin, Veteriner, Uye)
         string[] roles = { "Admin", "Veteriner", "Uye" };
         foreach (var role in roles)
         {
@@ -26,7 +25,7 @@ public static class DbInitializer
             }
         }
 
-        // 2. ZORUNLU ADMIN KULLANCISINI OLUŞTUR
+        // ödevde istenen admin hesabı
         var adminEmail = "g231210023@sakarya.edu.tr";
         if (await userManager.FindByEmailAsync(adminEmail) == null)
         {
@@ -45,7 +44,7 @@ public static class DbInitializer
             }
         }
 
-        // 3. ÖRNEK KLİNİKLERİ OLUŞTUR (Çoklu Klinik Yapısı)
+        // örnek veriler sadece veritabanı boşken ekleniyor
         if (!await context.Clinics.AnyAsync())
         {
             var clinic1 = new Clinic
@@ -69,7 +68,6 @@ public static class DbInitializer
             context.Clinics.AddRange(clinic1, clinic2);
             await context.SaveChangesAsync();
 
-            // 4. KLİNİKLERE AİT HİZMETLERİ OLUŞTUR
             var s1Muayene = new Service { Name = "Genel Muayene", Description = "Detaylı fiziksel muayene ve sağlık kontrolü", DurationMinutes = 30, Price = 500m, ClinicId = clinic1.Id };
             var s1Asi = new Service { Name = "Karma Aşı Uygulaması", Description = "Yıllık koruyucu karma aşı ve pasaport işleme", DurationMinutes = 20, Price = 650m, ClinicId = clinic1.Id };
             var s1Kisirlastirma = new Service { Name = "Kısırlaştırma Operasyonu", Description = "Genel anestezi altında steril operasyon", DurationMinutes = 90, Price = 3500m, ClinicId = clinic1.Id };
@@ -81,7 +79,7 @@ public static class DbInitializer
             context.Services.AddRange(s1Muayene, s1Asi, s1Kisirlastirma, s2Muayene, s2Dis, s2Tras);
             await context.SaveChangesAsync();
 
-            // 5. ÖRNEK VETERİNER HEKİMLER VE KULLANICI HESAPLARI
+            // örnek hekimler ve giriş hesapları
             var vet1User = new ApplicationUser
             {
                 UserName = "ahmet@gmail.com",
@@ -123,7 +121,7 @@ public static class DbInitializer
             context.Veterinarians.AddRange(vet1, vet2);
             await context.SaveChangesAsync();
 
-            // Hekim - Hizmet Eşleştirmeleri
+            // hangi hekim hangi hizmeti veriyor
             context.VeterinarianServices.AddRange(
                 new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = s1Muayene.Id },
                 new VeterinarianService { VeterinarianId = vet1.Id, ServiceId = s1Asi.Id },
@@ -133,7 +131,7 @@ public static class DbInitializer
                 new VeterinarianService { VeterinarianId = vet2.Id, ServiceId = s2Tras.Id }
             );
 
-            // Hekim Haftalık Müsaitlik Saatleri (Pazartesi - Cuma 09:00 - 17:00)
+            // ikisi de hafta içi 9-17 çalışıyor
             DayOfWeek[] workDays = { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
             foreach (var day in workDays)
             {
@@ -159,7 +157,7 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        // 6. ÖRNEK HAYVAN SAHİBİ (ÜYE), EVCİL HAYVAN (PAMUK) VE AŞI KAYDI
+        // denemek için bir üye, kedisi Mila ve aşıları
         var memberEmail = "elifavcuu07@gmail.com";
         if (await userManager.FindByEmailAsync(memberEmail) == null)
         {

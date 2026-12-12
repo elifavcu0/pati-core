@@ -22,10 +22,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
-        // Identity tablolarının yapılandırması için base çağrısı zorunludur. Identity tablolarının birincil anahtarlarını ve indekslerini kurar. Bu satır silinirse uygulama ayağa kalkarken hata verir.
+        // Identity tabloları için bu satır şart, silince hata veriyor
         base.OnModelCreating(builder);
 
-        // 1. VeterinarianService ara tablosu için Bileşik Anahtar (Composite Key)
+        // hekim-hizmet ara tablosu, iki id birlikte anahtar
         builder.Entity<VeterinarianService>()
             .HasKey(vs => new { vs.VeterinarianId, vs.ServiceId });
 
@@ -39,16 +39,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasOne(vs => vs.Service)
             .WithMany(s => s.VeterinarianServices)
             .HasForeignKey(vs => vs.ServiceId)
-            .OnDelete(DeleteBehavior.Cascade);
+            // normal Cascade olmuyor, klinikten iki ayrı yoldan silme olduğu için SQL Server izin vermiyor
+            .OnDelete(DeleteBehavior.ClientCascade);
 
-        // 2. ApplicationUser <-> Veterinarian (1'e 1 ilişki)
+        // her hekimin bir giriş hesabı var
         builder.Entity<Veterinarian>()
             .HasOne(v => v.User)
             .WithOne(u => u.VeterinarianProfile)
             .HasForeignKey<Veterinarian>(v => v.UserId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // 3. Randevu silme kuralları (Geçmiş randevu verilerinin kazara silinmesini önlemek için Restrict)
+        // randevusu olan hayvan, hekim veya hizmet silinemesin
         builder.Entity<Appointment>()
             .HasOne(a => a.Pet)
             .WithMany(p => p.Appointments)

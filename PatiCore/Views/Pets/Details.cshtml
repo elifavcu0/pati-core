@@ -131,7 +131,7 @@
         <td>@app.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm") (@app.DurationMinutes dk)</td>
         <td>
             <div>@app.Veterinarian?.FullName</div>
-            <small class="text-muted">@app.Veterinarian?.Clinic?.Name</small>
+            <small class="text-muted">@app.Service?.Clinic?.Name</small>
         </td>
         <td>@app.Service?.Name</td>
         <td>

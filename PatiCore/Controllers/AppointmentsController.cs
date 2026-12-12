@@ -27,7 +27,6 @@ public class AppointmentsController : Controller
         _patiCoreService = patiCoreService;
     }
 
-    // READ: Giriş yapan üyenin tüm randevuları
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -36,8 +35,8 @@ public class AppointmentsController : Controller
         var appointments = await _context.Appointments
             .Include(a => a.Pet)
             .Include(a => a.Service)
+                .ThenInclude(s => s!.Clinic)
             .Include(a => a.Veterinarian)
-                .ThenInclude(v => v!.Clinic)
             .Where(a => a.Pet!.OwnerId == userId)
             .OrderByDescending(a => a.AppointmentDateTime)
             .ToListAsync();
@@ -45,7 +44,7 @@ public class AppointmentsController : Controller
         return View(appointments);
     }
 
-    // READ: Randevu detayı ve muayene notu (Sadece kendi randevusu)
+    // OwnerId kontrolü sayesinde başkasının randevusu açılamıyor
     [HttpGet]
     public async Task<IActionResult> Details(int? id)
     {
@@ -55,8 +54,8 @@ public class AppointmentsController : Controller
         var appointment = await _context.Appointments
             .Include(a => a.Pet)
             .Include(a => a.Service)
+                .ThenInclude(s => s!.Clinic)
             .Include(a => a.Veterinarian)
-                .ThenInclude(v => v!.Clinic)
             .FirstOrDefaultAsync(a => a.Id == id && a.Pet!.OwnerId == userId);
 
         if (appointment == null) return NotFound();
@@ -64,7 +63,6 @@ public class AppointmentsController : Controller
         return View(appointment);
     }
 
-    // CREATE (GET): Yeni randevu formu
     [HttpGet]
     public async Task<IActionResult> Create(int? petId)
     {
@@ -87,7 +85,7 @@ public class AppointmentsController : Controller
         return View(model);
     }
 
-    // CREATE (POST): Randevuyu doğrula ve oluştur
+    // çakışma, müsaitlik gibi kontroller PatiCoreService içinde
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AppointmentFormViewModel model)
@@ -115,7 +113,7 @@ public class AppointmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // UPDATE (GET): Bekleyen randevuyu düzenle
+    // onaylanan randevu artık düzenlenemez
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -150,7 +148,6 @@ public class AppointmentsController : Controller
         return View(model);
     }
 
-    // UPDATE (POST): Bekleyen randevuyu güncelle
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, AppointmentFormViewModel model)
@@ -178,7 +175,7 @@ public class AppointmentsController : Controller
         TempData["Success"] = result.Message;
         return RedirectToAction(nameof(Index));
     }
-    // POST: Randevuyu iptal et (Kaydı silmeden durumunu 'İptal Edildi' yapar)
+    // kayıt silinmiyor, sadece durumu değişiyor
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id)
@@ -189,7 +186,6 @@ public class AppointmentsController : Controller
         TempData[result.Success ? "Success" : "Error"] = result.Message;
         return RedirectToAction(nameof(Index));
     }
-    // DELETE (GET): Bekleyen randevu silme onay ekranı
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -199,8 +195,8 @@ public class AppointmentsController : Controller
         var appointment = await _context.Appointments
             .Include(a => a.Pet)
             .Include(a => a.Service)
+                .ThenInclude(s => s!.Clinic)
             .Include(a => a.Veterinarian)
-                .ThenInclude(v => v!.Clinic)
             .FirstOrDefaultAsync(a => a.Id == id && a.Pet!.OwnerId == userId);
 
         if (appointment == null) return NotFound();
@@ -208,8 +204,6 @@ public class AppointmentsController : Controller
         return View(appointment);
     }
 
-    // DELETE (POST): Randevuyu sil
-    // DELETE (POST): Randevu kaydını kalıcı olarak sil
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -240,7 +234,7 @@ public class AppointmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // AJAX: Seçilen kliniğe ait hizmetleri ve hekimleri getir
+    // randevu formunda klinik seçilince çağrılıyor
     [HttpGet]
     public async Task<IActionResult> GetClinicOptions(int clinicId)
     {
@@ -269,7 +263,7 @@ public class AppointmentsController : Controller
         return Json(new { services, vets });
     }
 
-    // AJAX: Seçilen hizmet, tarih ve hekim için uygun saat dilimlerini getir
+    // randevu formundaki boş saatler buradan geliyor
     [HttpGet]
     public async Task<IActionResult> GetAvailableSlots(int serviceId, DateOnly date, int? veterinarianId)
     {

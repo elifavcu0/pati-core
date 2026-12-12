@@ -27,7 +27,7 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label asp-for="AdministeredDate" class="form-label"></label>
-                            <input asp-for="AdministeredDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+                            <input asp-for="AdministeredDate" asp-format="{0:yyyy-MM-dd}" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
                             <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6 mb-3">

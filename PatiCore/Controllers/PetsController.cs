@@ -24,7 +24,6 @@ public class PetsController : Controller
         _environment = environment;
     }
 
-    // READ: Giriş yapan üyenin kendi evcil hayvanlarını listele
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -39,7 +38,7 @@ public class PetsController : Controller
         return View(pets);
     }
 
-    // READ: Hayvan detayı, aşı takvimi ve muayene geçmişi (Sadece kendi hayvanı)
+    // aşılar ve randevular da aynı sayfada gösteriliyor
     [HttpGet]
     public async Task<IActionResult> Details(int? id)
     {
@@ -51,9 +50,9 @@ public class PetsController : Controller
             .Include(p => p.Vaccinations)
             .Include(p => p.Appointments)
                 .ThenInclude(a => a.Service)
+                    .ThenInclude(s => s!.Clinic)
             .Include(p => p.Appointments)
                 .ThenInclude(a => a.Veterinarian)
-                    .ThenInclude(v => v!.Clinic)
             .FirstOrDefaultAsync(p => p.Id == id && p.OwnerId == userId);
 
         if (pet == null) return NotFound();
@@ -61,7 +60,6 @@ public class PetsController : Controller
         return View(pet);
     }
 
-    // CREATE (GET): Yeni evcil hayvan ekleme formu
     [HttpGet]
     public IActionResult Create()
     {
@@ -71,15 +69,14 @@ public class PetsController : Controller
         });
     }
 
-    // CREATE (POST): Yeni evcil hayvan kaydet
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Pet pet, IFormFile? photoFile)
+    public async Task<IActionResult> Create([Bind("Name,Species,Breed,BirthDate,Weight")] Pet pet, IFormFile? photoFile)
     {
         var userId = _userManager.GetUserId(User);
         if (string.IsNullOrEmpty(userId)) return Challenge();
 
-        // OwnerId formdan değil, güvenli şekilde oturum açan kullanıcıdan alınır
+        // sahibi formdan almıyorum, giriş yapan kullanıcı neyse o
         pet.OwnerId = userId;
         ModelState.Remove(nameof(Pet.OwnerId));
 
@@ -90,19 +87,17 @@ public class PetsController : Controller
 
         if (photoFile != null && photoFile.Length > 0)
         {
-            var (isValid, errorMessage, savedPath) = await SavePetPhotoAsync(photoFile);
-            if (!isValid)
-            {
-                ModelState.AddModelError("photoFile", errorMessage!);
-            }
-            else
-            {
-                pet.PhotoUrl = savedPath;
-            }
+            var errorMessage = await ValidatePetPhotoAsync(photoFile);
+            if (errorMessage != null)
+                ModelState.AddModelError("photoFile", errorMessage);
         }
 
         if (!ModelState.IsValid)
             return View(pet);
+
+        // form hatalıysa fotoğraf boşuna kaydedilmesin diye en sonda
+        if (photoFile != null && photoFile.Length > 0)
+            pet.PhotoUrl = await SavePetPhotoAsync(photoFile);
 
         _context.Pets.Add(pet);
         await _context.SaveChangesAsync();
@@ -111,7 +106,6 @@ public class PetsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // UPDATE (GET): Evcil hayvan düzenleme formu (Sadece kendi hayvanı)
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -126,10 +120,9 @@ public class PetsController : Controller
         return View(pet);
     }
 
-    // UPDATE (POST): Evcil hayvan bilgilerini güncelle
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Pet formModel, IFormFile? photoFile)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Species,Breed,BirthDate,Weight")] Pet formModel, IFormFile? photoFile)
     {
         if (id != formModel.Id) return NotFound();
 
@@ -148,16 +141,9 @@ public class PetsController : Controller
 
         if (photoFile != null && photoFile.Length > 0)
         {
-            var (isValid, errorMessage, savedPath) = await SavePetPhotoAsync(photoFile);
-            if (!isValid)
-            {
-                ModelState.AddModelError("photoFile", errorMessage!);
-            }
-            else
-            {
-                DeletePhysicalPhoto(existingPet.PhotoUrl);
-                existingPet.PhotoUrl = savedPath;
-            }
+            var errorMessage = await ValidatePetPhotoAsync(photoFile);
+            if (errorMessage != null)
+                ModelState.AddModelError("photoFile", errorMessage);
         }
 
         if (!ModelState.IsValid)
@@ -172,13 +158,21 @@ public class PetsController : Controller
         existingPet.BirthDate = formModel.BirthDate;
         existingPet.Weight = formModel.Weight;
 
+        // eski fotoğrafı kayıt bittikten sonra siliyorum
+        string? oldPhotoUrl = null;
+        if (photoFile != null && photoFile.Length > 0)
+        {
+            oldPhotoUrl = existingPet.PhotoUrl;
+            existingPet.PhotoUrl = await SavePetPhotoAsync(photoFile);
+        }
+
         await _context.SaveChangesAsync();
+        DeletePhysicalPhoto(oldPhotoUrl);
 
         TempData["Success"] = $"'{existingPet.Name}' bilgileri güncellendi.";
         return RedirectToAction(nameof(Index));
     }
 
-    // DELETE (GET): Silme onay ekranı (Sadece kendi hayvanı)
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -196,7 +190,6 @@ public class PetsController : Controller
         return View(pet);
     }
 
-    // DELETE (POST): Evcil hayvanı sil
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -214,26 +207,42 @@ public class PetsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        DeletePhysicalPhoto(pet.PhotoUrl);
         _context.Pets.Remove(pet);
         await _context.SaveChangesAsync();
+        DeletePhysicalPhoto(pet.PhotoUrl);
 
         TempData["Success"] = $"'{pet.Name}' kaydı silindi.";
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<(bool IsValid, string? ErrorMessage, string? SavedPath)> SavePetPhotoAsync(IFormFile file)
+    // sorun yoksa null dönüyor
+    private static async Task<string?> ValidatePetPhotoAsync(IFormFile file)
     {
         const long maxFileSize = 5 * 1024 * 1024; // 5 MB
         string[] allowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
         if (file.Length > maxFileSize)
-            return (false, "Fotoğraf boyutu en fazla 5 MB olabilir.", null);
+            return "Fotoğraf boyutu en fazla 5 MB olabilir.";
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (string.IsNullOrEmpty(extension) || !allowedExtensions.Contains(extension))
-            return (false, "Yalnızca JPG, PNG veya WEBP formatında resim yükleyebilirsiniz.", null);
+            return "Yalnızca JPG, PNG veya WEBP formatında resim yükleyebilirsiniz.";
 
+        // uzantısı .jpg yapılmış başka dosyalar yüklenmesin diye ilk baytlara bakıyorum
+        var header = new byte[12];
+        using var stream = file.OpenReadStream();
+        var length = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false);
+
+        bool isJpeg = length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
+        bool isPng = length >= 8 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+        bool isWebp = length >= 12 && header.AsSpan(0, 4).SequenceEqual("RIFF"u8) && header.AsSpan(8, 4).SequenceEqual("WEBP"u8);
+
+        return isJpeg || isPng || isWebp ? null : "Seçilen dosya geçerli bir resim değil.";
+    }
+
+    private async Task<string> SavePetPhotoAsync(IFormFile file)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         var uploadsFolder = Path.Combine(_environment.WebRootPath, "uploads", "pets");
         Directory.CreateDirectory(uploadsFolder);
 
@@ -245,15 +254,15 @@ public class PetsController : Controller
             await file.CopyToAsync(stream);
         }
 
-        return (true, null, $"/uploads/pets/{uniqueFileName}");
+        return $"/uploads/pets/{uniqueFileName}";
     }
 
     private void DeletePhysicalPhoto(string? photoUrl)
     {
         if (string.IsNullOrWhiteSpace(photoUrl)) return;
 
-        var relativePath = photoUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var fullPath = Path.Combine(_environment.WebRootPath, relativePath);
+        // sadece dosya adını alıyorum, uploads/pets dışından bir şey silinmesin
+        var fullPath = Path.Combine(_environment.WebRootPath, "uploads", "pets", Path.GetFileName(photoUrl));
         if (System.IO.File.Exists(fullPath))
         {
             System.IO.File.Delete(fullPath);

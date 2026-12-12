@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
@@ -18,7 +19,6 @@ public class ServicesController : Controller
         _context = context;
     }
 
-    //Hizmetleri listele
     public async Task<IActionResult> Index(int? clinicId)
     {
         var clinics = await _context.Clinics.OrderBy(c => c.Name).ToListAsync();
@@ -38,7 +38,6 @@ public class ServicesController : Controller
 
         return View(services);
     }
-    // Hizmet detayı
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null) return NotFound();
@@ -49,18 +48,18 @@ public class ServicesController : Controller
 
         return View(service);
     }
-    // Yeni hizmet formu GET
     public async Task<IActionResult> Create()
     {
         await PopulateClinicsDropdownAsync();
         return View(new Service { DurationMinutes = 30 });
     }
 
-    // Yeni hizmet formu POST
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Service service)
+    public async Task<IActionResult> Create([Bind("Name,Description,DurationMinutes,Price,ClinicId")] Service service)
     {
+        await ValidateClinicAsync(service.ClinicId);
+
         if (!ModelState.IsValid)
         {
             await PopulateClinicsDropdownAsync(service.ClinicId);
@@ -74,7 +73,6 @@ public class ServicesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // Update GET
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
@@ -85,12 +83,25 @@ public class ServicesController : Controller
         await PopulateClinicsDropdownAsync(service.ClinicId);
         return View(service);
     }
-    // Update POST
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Service service)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,DurationMinutes,Price,ClinicId")] Service service)
     {
         if (id != service.Id) return NotFound();
+
+        var oldClinicId = await _context.Services
+            .Where(s => s.Id == id)
+            .Select(s => (int?)s.ClinicId)
+            .FirstOrDefaultAsync();
+        if (oldClinicId == null) return NotFound();
+
+        await ValidateClinicAsync(service.ClinicId);
+
+        bool clinicChanged = oldClinicId != service.ClinicId;
+        if (clinicChanged && await _context.Appointments.AnyAsync(a => a.ServiceId == id))
+        {
+            ModelState.AddModelError("ClinicId", "Bu hizmete ait randevu kayıtları olduğu için kliniği değiştirilemez.");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -101,6 +112,16 @@ public class ServicesController : Controller
         try
         {
             _context.Update(service);
+
+            // hizmet başka kliniğe geçtiyse eski klinikteki hekimler artık veremez
+            if (clinicChanged)
+            {
+                var oldLinks = await _context.VeterinarianServices
+                    .Where(vs => vs.ServiceId == id && vs.Veterinarian!.ClinicId != service.ClinicId)
+                    .ToListAsync();
+                _context.VeterinarianServices.RemoveRange(oldLinks);
+            }
+
             await _context.SaveChangesAsync();
             TempData["Success"] = $"'{service.Name}' hizmeti başarıyla güncellendi.";
         }
@@ -114,7 +135,6 @@ public class ServicesController : Controller
         }
         return RedirectToAction(nameof(Index));
     }
-    //Delete GET (silme ekran onayı)
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null) return NotFound();
@@ -128,12 +148,11 @@ public class ServicesController : Controller
         return View(service);
     }
 
-    //Delete POST
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var service = await _context.Services.FindAsync(id);
+        var service = await _context.Services.Include(s => s.VeterinarianServices).FirstOrDefaultAsync(s => s.Id == id);
         if (service == null) return NotFound();
 
         var hasAppointments = await _context.Appointments.AnyAsync(a => a.ServiceId == id);
@@ -148,6 +167,15 @@ public class ServicesController : Controller
 
         TempData["Success"] = $"'{service.Name}' hizmeti silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task ValidateClinicAsync(int clinicId)
+    {
+        // klinik hiç seçilmediyse hata zaten var, ikinci kez eklemeyelim
+        if (ModelState.GetFieldValidationState("ClinicId") == ModelValidationState.Invalid) return;
+
+        if (!await _context.Clinics.AnyAsync(c => c.Id == clinicId))
+            ModelState.AddModelError("ClinicId", "Seçilen klinik bulunamadı.");
     }
 
     private async Task PopulateClinicsDropdownAsync(int? selectedClinicId = null)

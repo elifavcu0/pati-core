@@ -29,7 +29,7 @@ public class Appointment
     [Display(Name = "Randevu Tarihi ve Saati")]
     public DateTime AppointmentDateTime { get; set; }
 
-    // Randevu alındığı andaki hizmet süresi ve ücreti burada saklanır
+    // hizmetin fiyatı sonradan değişirse eski randevular etkilenmesin
     [Display(Name = "Süre (Dakika)")]
     public int DurationMinutes { get; set; }
 
@@ -40,13 +40,12 @@ public class Appointment
     [Display(Name = "Durum")]
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Pending;
 
-    [StringLength(1000)]
+    [StringLength(1000, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Muayene Notu")]
     public string? ExaminationNote { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
-    // İlişkiler
     [Required(ErrorMessage = "Evcil hayvan seçimi zorunludur.")]
     [Display(Name = "Evcil Hayvan")]
     public int PetId { get; set; }

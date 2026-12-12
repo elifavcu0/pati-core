@@ -1,6 +1,7 @@
 @model PatiCore.Models.ViewModels.ExamineAppointmentViewModel
 @{
     ViewData["Title"] = "Muayene Notu ve Tamamlama";
+    bool isFuture = Model.AppointmentDateTime.Date > DateTime.Today;
     var endTime = Model.AppointmentDateTime.AddMinutes(Model.DurationMinutes);
 }
 
@@ -64,6 +65,10 @@
                 <div class="card-body p-4">
                     <form asp-action="Examine" method="post">
                         <input type="hidden" asp-for="AppointmentId" />
+                        @if (isFuture)
+                        {
+                            <div class="alert alert-warning py-2">Muayene notu randevu gününden önce kaydedilemez.</div>
+                        }
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
 
                         <div class="mb-3">
@@ -75,7 +80,7 @@
 
                         <div class="d-flex justify-content-end gap-2">
                             <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
-                            <button type="submit" class="btn btn-primary">Kaydet ve Randevuyu Tamamla</button>
+                            <button type="submit" class="btn btn-primary" disabled="@isFuture">Kaydet ve Randevuyu Tamamla</button>
                         </div>
                     </form>
                 </div>

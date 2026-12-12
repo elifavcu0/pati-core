@@ -10,8 +10,7 @@ public class ExamineAppointmentViewModel
     public int DurationMinutes { get; set; }
     public AppointmentStatus Status { get; set; }
 
-    // Yalnızca ekranda bilgi amaçlı gösterilen alanlar formdan gönderilmediği için nullable tanımlanır
-    // (aksi halde .NET bunları örtük olarak zorunlu sayar ve ModelState geçersiz olur).
+    // bunlar sadece ekranda gösteriliyor, formdan gelmediği için ? koymazsam ModelState hata veriyor
     public string? PetName { get; set; }
     public string? PetSpeciesBreed { get; set; }
     public DateOnly PetBirthDate { get; set; }

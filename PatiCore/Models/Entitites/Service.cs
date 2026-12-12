@@ -8,11 +8,11 @@ public class Service
     public int Id { get; set; }
 
     [Required(ErrorMessage = "Hizmet adı zorunludur.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Hizmet Adı")]
     public string Name { get; set; } = string.Empty;
 
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Açıklama")]
     public string? Description { get; set; }
 
@@ -27,7 +27,6 @@ public class Service
     [Display(Name = "Ücret (₺)")]
     public decimal Price { get; set; }
 
-    //Hangi kliniğe ait?
     [Required]
     [Display(Name = "Klinik")]
     public int ClinicId { get; set; }

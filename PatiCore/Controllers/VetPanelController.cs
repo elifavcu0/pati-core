@@ -27,7 +27,7 @@ public class VetPanelController : Controller
         _patiCoreService = patiCoreService;
     }
 
-    // READ: Hekimin kendi randevuları (Admin ise tüm kliniklerin randevuları)
+    // hekim kendi randevularını görüyor, admin hepsini
     [HttpGet]
     public async Task<IActionResult> Index(AppointmentStatus? status, int? clinicId)
     {
@@ -37,8 +37,8 @@ public class VetPanelController : Controller
         var query = _context.Appointments
             .Include(a => a.Pet)
             .Include(a => a.Service)
+                .ThenInclude(s => s!.Clinic)
             .Include(a => a.Veterinarian)
-                .ThenInclude(v => v!.Clinic)
             .AsQueryable();
 
         if (isAdmin)
@@ -49,7 +49,7 @@ public class VetPanelController : Controller
 
             if (clinicId.HasValue)
             {
-                query = query.Where(a => a.Veterinarian!.ClinicId == clinicId.Value);
+                query = query.Where(a => a.Service!.ClinicId == clinicId.Value);
             }
         }
         else
@@ -68,7 +68,7 @@ public class VetPanelController : Controller
             query = query.Where(a => a.VeterinarianId == vet.Id);
         }
 
-        // Özet sayaçlar (filtre öncesi)
+        // üstteki sayılar filtreden etkilenmesin
         var allScoped = await query.ToListAsync();
         ViewBag.PendingCount = allScoped.Count(a => a.Status == AppointmentStatus.Pending);
         ViewBag.ApprovedCount = allScoped.Count(a => a.Status == AppointmentStatus.Approved);
@@ -107,14 +107,13 @@ public class VetPanelController : Controller
                 OwnerName = (a.Pet != null && owners.TryGetValue(a.Pet.OwnerId, out var ownerName)) ? ownerName : "-",
                 ServiceName = a.Service?.Name ?? "-",
                 VeterinarianName = a.Veterinarian?.FullName ?? "-",
-                ClinicName = a.Veterinarian?.Clinic?.Name ?? "-"
+                ClinicName = a.Service?.Clinic?.Name ?? "-"
             })
             .ToList();
 
         return View(items);
     }
 
-    // POST: Bekleyen randevuyu onayla
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(int id)
@@ -129,7 +128,6 @@ public class VetPanelController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: Bekleyen randevuyu reddet
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(int id)
@@ -144,7 +142,6 @@ public class VetPanelController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: Muayene notu girme ve randevuyu tamamlama ekranı
     [HttpGet]
     public async Task<IActionResult> Examine(int? id)
     {
@@ -157,8 +154,8 @@ public class VetPanelController : Controller
             .Include(a => a.Pet)
                 .ThenInclude(p => p!.Vaccinations)
             .Include(a => a.Service)
+                .ThenInclude(s => s!.Clinic)
             .Include(a => a.Veterinarian)
-                .ThenInclude(v => v!.Clinic)
             .FirstOrDefaultAsync(a => a.Id == id);
 
         if (appointment == null || appointment.Pet == null) return NotFound();
@@ -196,7 +193,7 @@ public class VetPanelController : Controller
             OwnerName = owner?.FullName ?? "-",
             ServiceName = appointment.Service?.Name ?? "-",
             VeterinarianName = appointment.Veterinarian?.FullName ?? "-",
-            ClinicName = appointment.Veterinarian?.Clinic?.Name ?? "-",
+            ClinicName = appointment.Service?.Clinic?.Name ?? "-",
             ExaminationNote = appointment.ExaminationNote ?? string.Empty,
             PetVaccinations = appointment.Pet.Vaccinations
                 .OrderByDescending(v => v.AdministeredDate)
@@ -207,7 +204,7 @@ public class VetPanelController : Controller
         return View(model);
     }
 
-    // POST: Muayene notunu kaydet ve randevuyu tamamla
+    // not kaydedilince randevu tamamlandı oluyor
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Examine(ExamineAppointmentViewModel model)
@@ -217,7 +214,7 @@ public class VetPanelController : Controller
 
         if (!ModelState.IsValid)
         {
-            // Hataları sessizce yutmak yerine kullanıcıya göster (_Layout TempData["Error"] mesajını gösterir)
+            // hata mesajı _Layout içinde gösteriliyor
             TempData["Error"] = string.Join(" ", ModelState.Values
                 .SelectMany(v => v.Errors)
                 .Select(e => e.ErrorMessage));

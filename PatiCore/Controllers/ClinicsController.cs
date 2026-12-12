@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PatiCore.Data;
 using PatiCore.Models.Entities;
+using PatiCore.Services;
 
 namespace PatiCore.Controllers;
 
@@ -11,12 +12,14 @@ namespace PatiCore.Controllers;
 public class ClinicsController : Controller
 {
     private readonly ApplicationDbContext _context;
-    public ClinicsController(ApplicationDbContext context)
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public ClinicsController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
     {
         _context = context;
+        _userManager = userManager;
     }
 
-    // Tüm klinikleri listele
     public async Task<IActionResult> Index()
     {
         var clinics = await _context.Clinics.Include(c => c.Veterinarians).Include(c => c.Services).OrderBy(c => c.Name).ToListAsync();
@@ -24,7 +27,6 @@ public class ClinicsController : Controller
         return View(clinics);
     }
 
-    //Tek bir kliniğin detaylarını, hekimlerini ve hizmetlerini göster.
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null) return NotFound();
@@ -36,7 +38,6 @@ public class ClinicsController : Controller
         return View(clinic);
     }
 
-    //Yeni klnik formu (GET)
     public IActionResult Create()
     {
         return View(new Clinic
@@ -46,10 +47,9 @@ public class ClinicsController : Controller
         });
     }
 
-    //Yeni klinik formu (POST)
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Clinic clinic)
+    public async Task<IActionResult> Create([Bind("Name,Address,Phone,OpeningTime,ClosingTime")] Clinic clinic)
     {
         if (clinic.ClosingTime <= clinic.OpeningTime)
         {
@@ -65,7 +65,6 @@ public class ClinicsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    //Klinik düzenleme formu (GET)
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
@@ -76,10 +75,9 @@ public class ClinicsController : Controller
         return View(clinic);
     }
 
-    //Klinik düzenleme (POST)
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Clinic clinic)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Address,Phone,OpeningTime,ClosingTime")] Clinic clinic)
     {
         if (id != clinic.Id) return NotFound();
 
@@ -93,6 +91,13 @@ public class ClinicsController : Controller
         try
         {
             _context.Update(clinic);
+
+            // klinik saati değişince hekimlerin saatleri dışarıda kalmasın
+            var availabilities = await _context.VeterinarianAvailabilities
+                .Where(a => a.Veterinarian!.ClinicId == clinic.Id)
+                .ToListAsync();
+            AvailabilityHelper.FitToClinicHours(_context, availabilities, clinic.OpeningTime, clinic.ClosingTime);
+
             await _context.SaveChangesAsync();
             TempData["Success"] = $"'{clinic.Name}' bilgileri güncellendi.";
         }
@@ -108,7 +113,6 @@ public class ClinicsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // DELETE (GET): Silme onay ekranı
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null) return NotFound();
@@ -126,14 +130,14 @@ public class ClinicsController : Controller
         return View(clinic);
     }
 
-    // DELETE (POST): Kliniği ve bağlı hekim/hizmetleri tek seferde sil
+    // klinik silinince hekimleri, hizmetleri ve hekim hesapları da siliniyor
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var clinic = await _context.Clinics
-            .Include(c => c.Veterinarians)
-            .Include(c => c.Services)
+            .Include(c => c.Veterinarians).ThenInclude(v => v.User)
+            .Include(c => c.Services).ThenInclude(s => s.VeterinarianServices)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (clinic == null) return NotFound();
@@ -147,8 +151,29 @@ public class ClinicsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var linkedUsers = clinic.Veterinarians
+            .Where(v => v.User != null)
+            .Select(v => v.User!)
+            .ToList();
+
+        // bir yerde hata olursa hiçbir şey silinmesin diye transaction kullandım
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
         _context.Clinics.Remove(clinic);
         await _context.SaveChangesAsync();
+
+        foreach (var user in linkedUsers)
+        {
+            var result = await _userManager.DeleteAsync(user);
+            if (!result.Succeeded)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "Hekim giriş hesapları silinemediği için klinik silinmedi.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        await transaction.CommitAsync();
 
         TempData["Success"] = $"'{clinic.Name}' kliniği ve bağlı tüm hekim/hizmet kayıtları silindi.";
         return RedirectToAction(nameof(Index));

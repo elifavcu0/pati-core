@@ -1,14 +1,8 @@
-/* =====================================================================
-   PatiCore — Klinik Teması
-   Bootstrap 5.3 üzerine yazılmış renk ve bileşen teması.
-   Palet: kurumsal mavi (ana renk), lacivert (gezinme),
-   nane yeşili (vurgu), açık gri-mavi zemin.
-   ===================================================================== */
+/* PatiCore renkleri, bootstrap üzerine */
 
-/* ---------- 1. Renk değişkenleri ---------- */
+/* renk değişkenleri */
 :root,
 [data-bs-theme=light] {
-  /* PatiCore paleti */
   --pc-primary: #2563a8;
   --pc-primary-dark: #1d4f87;
   --pc-primary-darker: #163d69;
@@ -26,7 +20,7 @@
   --pc-shadow-sm: 0 1px 2px rgba(20, 35, 61, .06), 0 2px 8px rgba(20, 35, 61, .05);
   --pc-shadow-md: 0 6px 20px rgba(20, 35, 61, .10);
 
-  /* Bootstrap ana renklerini palete bağla */
+  /* bootstrap renkleri de aynı olsun */
   --bs-primary: #2563a8;
   --bs-primary-rgb: 37, 99, 168;
   --bs-secondary: #5c6f76;
@@ -82,7 +76,7 @@
   --bs-body-font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* ---------- 2. Temel ---------- */
+/* temel */
 html {
   font-size: 14px;
   position: relative;
@@ -127,7 +121,7 @@ a:hover {
   background: rgba(37, 99, 168, .18);
 }
 
-/* ---------- 3. Üst menü ---------- */
+/* üst menü */
 .pc-navbar {
   background: linear-gradient(100deg, var(--pc-navy) 0%, var(--pc-navy-2) 60%, var(--pc-primary-dark) 100%) !important;
   border-bottom: 3px solid var(--pc-accent);
@@ -182,7 +176,7 @@ a:hover {
   color: #fff !important;
 }
 
-/* ---------- 4. Butonlar ---------- */
+/* butonlar */
 .btn {
   font-weight: 500;
   border-radius: .5rem;
@@ -311,7 +305,7 @@ a:hover {
   box-shadow: 0 0 0 .2rem rgba(37, 99, 168, .22);
 }
 
-/* ---------- 5. Kartlar ---------- */
+/* kartlar */
 .card {
   border-color: var(--pc-border);
   border-radius: var(--pc-radius);
@@ -329,7 +323,7 @@ a:hover {
   box-shadow: var(--pc-shadow-md) !important;
 }
 
-/* Form ve tablo kartları sabit kalsın */
+/* form ve tablo kartları hover olunca oynamasın */
 .card:has(form):hover,
 .card:has(table):hover {
   transform: none;
@@ -361,7 +355,7 @@ a:hover {
   border-top-color: var(--pc-border);
 }
 
-/* ---------- 6. Tablolar ---------- */
+/* tablolar */
 .table {
   --bs-table-hover-bg: rgba(37, 99, 168, .045);
   --bs-table-striped-bg: rgba(37, 99, 168, .03);
@@ -388,7 +382,7 @@ a:hover {
   border-radius: var(--pc-radius);
 }
 
-/* ---------- 7. Formlar ---------- */
+/* formlar */
 .form-control,
 .form-select {
   border-color: #cdd8e6;
@@ -429,7 +423,7 @@ a:hover {
   font-size: .85rem;
 }
 
-/* ---------- 8. Rozetler, uyarılar, listeler ---------- */
+/* rozetler, uyarılar, listeler */
 .badge {
   font-weight: 600;
   letter-spacing: .02em;
@@ -481,7 +475,7 @@ a:hover {
   border-color: var(--pc-primary);
 }
 
-/* ---------- 9. Ana sayfa karşılama alanı ---------- */
+/* ana sayfa karşılama alanı */
 .pc-hero {
   position: relative;
   overflow: hidden;
@@ -529,7 +523,7 @@ a:hover {
   color: rgba(255, 255, 255, .88);
 }
 
-/* ---------- 10. Alt bilgi ---------- */
+/* alt bilgi */
 .pc-footer {
   background-color: var(--pc-navy) !important;
   color: rgba(255, 255, 255, .7) !important;
@@ -544,7 +538,7 @@ a:hover {
   color: var(--pc-accent);
 }
 
-/* ---------- 11. Kod / rapor blokları ---------- */
+/* kod / rapor blokları */
 .bg-dark {
   background-color: #111d33 !important;
 }
@@ -558,7 +552,7 @@ code {
   color: #b8efe8;
 }
 
-/* ---------- 12. Kaydırma çubuğu ---------- */
+/* kaydırma çubuğu */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;

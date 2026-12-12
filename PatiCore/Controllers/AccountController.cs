@@ -48,7 +48,7 @@ public class AccountController : Controller
             user.UserName!,
             model.Password,
             model.RememberMe,
-            lockoutOnFailure: false
+            lockoutOnFailure: true
         );
 
         if (result.Succeeded)
@@ -58,7 +58,9 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        ModelState.AddModelError(string.Empty, "E-posta adresi veya şifre hatalı.");
+        ModelState.AddModelError(string.Empty, result.IsLockedOut
+            ? "Çok fazla hatalı deneme yapıldı. Lütfen 5 dakika sonra tekrar deneyin."
+            : "E-posta adresi veya şifre hatalı.");
         return View(model);
     }
 
@@ -90,7 +92,7 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
-            // Yeni kayıt olan herkes varsayılan olarak hayvan sahibidir, "Üye" dir.
+            // siteden kayıt olan herkes üye oluyor, hekimleri admin ekliyor
             await _userManager.AddToRoleAsync(user, "Uye");
             await _signInManager.SignInAsync(user, isPersistent: false);
             return RedirectToAction("Index", "Home");
@@ -134,6 +136,7 @@ public class AccountController : Controller
         var userId = _userManager.GetUserId(User);
         if (string.IsNullOrEmpty(userId)) return Challenge();
 
+        // token içinde kullanıcı id ve bitiş zamanı var, 24 saat geçerli
         var protector = dataProtectionProvider.CreateProtector(McpBearerAuthenticationHandler.ProtectorPurpose);
         var expiresTicks = DateTimeOffset.UtcNow.AddHours(24).UtcTicks;
         var token = protector.Protect($"{userId}|{expiresTicks}");

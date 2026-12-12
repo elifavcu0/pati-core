@@ -10,7 +10,7 @@ public class ApplicationUser : IdentityUser
     [Display(Name = "Ad Soyad")]
     public string FullName { get; set; } = string.Empty;
 
-    public ICollection<Pet> Pets { get; set; } = new List<Pet>(); // Bir kişinin birden fazla hayvanı olabilir.
-    public Veterinarian? VeterinarianProfile { get; set; } // Kullanıcı Veteriner rolündeyse hekim profiliyle eşleşir.
+    public ICollection<Pet> Pets { get; set; } = new List<Pet>();
+    public Veterinarian? VeterinarianProfile { get; set; } // sadece hekimlerde dolu
 
 }

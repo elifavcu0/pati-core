@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PatiCore.Data;
 using PatiCore.Models.Entities;
 using PatiCore.Models.ViewModels;
+using PatiCore.Services;
 
 namespace PatiCore.Controllers;
 
@@ -23,7 +24,6 @@ public class VeterinariansController : Controller
         _userManager = userManager;
     }
 
-    // READ: Tüm veteriner hekimleri listele (Kliniğe göre filtreleme destekli)
     [HttpGet]
     public async Task<IActionResult> Index(int? clinicId)
     {
@@ -51,7 +51,6 @@ public class VeterinariansController : Controller
         return View(vets);
     }
 
-    // READ: Veteriner hekim detayı, hizmetleri ve çalışma saatleri
     [HttpGet]
     public async Task<IActionResult> Details(int? id)
     {
@@ -77,7 +76,6 @@ public class VeterinariansController : Controller
         return View(vet);
     }
 
-    // CREATE (GET): Yeni hekim ekleme formu
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -85,7 +83,7 @@ public class VeterinariansController : Controller
         return View(new VeterinarianCreateViewModel());
     }
 
-    // CREATE (POST): Kullanıcı hesabı, hekim profili, hizmetler ve varsayılan müsaitlik oluştur
+    // hekimle birlikte giriş hesabı da açılıyor
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VeterinarianCreateViewModel model)
@@ -144,7 +142,7 @@ public class VeterinariansController : Controller
         _context.Veterinarians.Add(vet);
         await _context.SaveChangesAsync();
 
-        // Yalnızca seçilen kliniğe ait geçerli hizmetleri eşleştir
+        // başka kliniğin hizmeti seçilmişse almıyoruz
         var validServiceIds = await _context.Services
             .Where(s => s.ClinicId == model.ClinicId && model.SelectedServiceIds.Contains(s.Id))
             .Select(s => s.Id)
@@ -159,7 +157,7 @@ public class VeterinariansController : Controller
             });
         }
 
-        // Varsayılan hafta içi çalışma saatleri (kliniğin açılış-kapanış aralığında)
+        // başlangıçta hafta içi klinik saatleri, sonra müsaitlik ekranından değiştirilebilir
         DayOfWeek[] workDays =
         {
             DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
@@ -184,7 +182,6 @@ public class VeterinariansController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // UPDATE (GET): Hekim düzenleme formu
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -212,7 +209,6 @@ public class VeterinariansController : Controller
         return View(model);
     }
 
-    // UPDATE (POST): Hekim bilgilerini ve hizmet eşleşmelerini güncelle
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, VeterinarianEditViewModel model)
@@ -232,6 +228,33 @@ public class VeterinariansController : Controller
 
         if (vet == null) return NotFound();
 
+        var clinic = await _context.Clinics.FindAsync(model.ClinicId);
+        if (clinic == null)
+        {
+            ModelState.AddModelError("ClinicId", "Seçilen klinik bulunamadı.");
+        }
+        else if (vet.ClinicId != model.ClinicId && await _context.Appointments.AnyAsync(a =>
+                     a.VeterinarianId == id &&
+                     (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)))
+        {
+            ModelState.AddModelError("ClinicId", "Hekimin bekleyen veya onaylanmış randevuları varken kliniği değiştirilemez.");
+        }
+
+        if (clinic == null || !ModelState.IsValid)
+        {
+            await PopulateFormDropdownsAsync(model.ClinicId);
+            return View(model);
+        }
+
+        // yeni kliniğin saatleri farklı olabilir
+        if (vet.ClinicId != model.ClinicId)
+        {
+            var availabilities = await _context.VeterinarianAvailabilities
+                .Where(a => a.VeterinarianId == id)
+                .ToListAsync();
+            AvailabilityHelper.FitToClinicHours(_context, availabilities, clinic.OpeningTime, clinic.ClosingTime);
+        }
+
         vet.FullName = model.FullName;
         vet.Specialization = model.Specialization;
         vet.Bio = model.Bio;
@@ -243,7 +266,7 @@ public class VeterinariansController : Controller
             await _userManager.UpdateAsync(vet.User);
         }
 
-        // Eski hizmet eşleşmelerini temizle ve yeni kliniğe ait seçilenleri kaydet
+        // önce eski hizmetleri silip seçilenleri baştan ekliyorum
         _context.VeterinarianServices.RemoveRange(vet.VeterinarianServices);
 
         var validServiceIds = await _context.Services
@@ -266,7 +289,6 @@ public class VeterinariansController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // AVAILABILITY (GET): Haftalık çalışma saatlerini düzenleme ekranı
     [HttpGet]
     public async Task<IActionResult> Availability(int? id)
     {
@@ -317,7 +339,6 @@ public class VeterinariansController : Controller
         return View(model);
     }
 
-    // AVAILABILITY (POST): Haftalık çalışma saatlerini kaydet
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Availability(VeterinarianAvailabilityViewModel model)
@@ -358,6 +379,7 @@ public class VeterinariansController : Controller
             .Where(a => a.VeterinarianId == vet.Id)
             .ToListAsync();
 
+        // eski saatleri silip formdan gelenleri yeniden yazıyorum
         _context.VeterinarianAvailabilities.RemoveRange(existingRecords);
 
         foreach (var day in model.Days.Where(d => d.IsAvailable))
@@ -378,7 +400,6 @@ public class VeterinariansController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // DELETE (GET): Silme onay ekranı
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -395,7 +416,7 @@ public class VeterinariansController : Controller
         return View(vet);
     }
 
-    // DELETE (POST): Veteriner hekimi ve bağlı giriş hesabını sil
+    // randevusu olan hekim silinmiyor
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

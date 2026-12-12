@@ -1,6 +1,6 @@
 namespace PatiCore.Models.Entities;
 
-// Veteriner ve Hizmet arasındaki Çoka-Çok ara tablo
+// hekim ve hizmet arasındaki ara tablo
 public class VeterinarianService
 {
     public int VeterinarianId { get; set; }

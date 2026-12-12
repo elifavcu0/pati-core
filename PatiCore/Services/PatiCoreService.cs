@@ -18,6 +18,10 @@ public class PatiCoreService : IPatiCoreService
 
     public async Task<List<AvailableSlotDto>> GetAvailableSlotsAsync(int serviceId, DateOnly date, int? veterinarianId = null)
     {
+        // 9999-12-31 gelirse alttaki AddDays hata veriyor
+        if (date == DateOnly.MaxValue)
+            return new List<AvailableSlotDto>();
+
         var service = await _context.Services
             .Include(s => s.Clinic)
             .FirstOrDefaultAsync(s => s.Id == serviceId);
@@ -71,7 +75,7 @@ public class PatiCoreService : IPatiCoreService
             var cursor = date.ToDateTime(availability.StartTime);
             var shiftEnd = date.ToDateTime(availability.EndTime);
 
-            // 30 dakikalık periyotlarla hizmet süresinin sığdığı uygun saatleri hesapla
+            // yarım saat arayla bakıyorum, hizmet süresi sığıyorsa ve boşsa ekliyorum
             while (cursor.AddMinutes(service.DurationMinutes) <= shiftEnd)
             {
                 var candidateEnd = cursor.AddMinutes(service.DurationMinutes);
@@ -115,6 +119,10 @@ public class PatiCoreService : IPatiCoreService
         int serviceId,
         DateTime appointmentDateTime)
     {
+        // iki kişi aynı anda aynı saati almasın diye hekimi kilitliyorum
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await LockVeterinarianAsync(veterinarianId);
+
         var validation = await ValidateAppointmentRulesAsync(
             ownerUserId, petId, veterinarianId, serviceId, appointmentDateTime, excludeAppointmentId: null);
 
@@ -137,6 +145,7 @@ public class PatiCoreService : IPatiCoreService
 
         _context.Appointments.Add(appointment);
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return (true, "Randevu talebiniz oluşturuldu ve veteriner hekim onayına gönderildi.", appointment);
     }
@@ -149,6 +158,10 @@ public class PatiCoreService : IPatiCoreService
         int serviceId,
         DateTime appointmentDateTime)
     {
+        // create ile aynı sebepten kilit var
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await LockVeterinarianAsync(veterinarianId);
+
         var existing = await _context.Appointments
             .Include(a => a.Pet)
             .FirstOrDefaultAsync(a => a.Id == appointmentId && a.Pet!.OwnerId == ownerUserId);
@@ -175,7 +188,17 @@ public class PatiCoreService : IPatiCoreService
         existing.Price = service.Price;
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return (true, "Randevu bilgileriniz güncellendi.");
+    }
+
+    // kilit transaction bitince kalkıyor
+    private async Task LockVeterinarianAsync(int veterinarianId)
+    {
+        await _context.Veterinarians
+            .FromSql($"SELECT * FROM Veterinarians WITH (UPDLOCK, ROWLOCK) WHERE Id = {veterinarianId}")
+            .AsNoTracking()
+            .ToListAsync();
     }
 
     private async Task<(bool IsValid, string? ErrorMessage, Service? Service)> ValidateAppointmentRulesAsync(
@@ -213,6 +236,9 @@ public class PatiCoreService : IPatiCoreService
         if (appointmentDateTime <= DateTime.Now)
             return (false, "Geçmiş bir tarih veya saate randevu alınamaz.", null);
 
+        if (appointmentDateTime.Year > 2100)
+            return (false, "Geçerli bir randevu tarihi giriniz.", null);
+
         var endDateTime = appointmentDateTime.AddMinutes(service.DurationMinutes);
         if (endDateTime.Date != appointmentDateTime.Date)
             return (false, "Randevu süresi gün bitimini aşamaz.", null);
@@ -233,6 +259,10 @@ public class PatiCoreService : IPatiCoreService
                 null);
         }
 
+        // 11:07 gibi ara saatler olmasın
+        if ((requestedStart - availability.StartTime).Ticks % TimeSpan.FromMinutes(30).Ticks != 0)
+            return (false, "Lütfen listelenen uygun saatlerden birini seçiniz.", null);
+
         var dayStart = appointmentDateTime.Date;
         var dayEnd = dayStart.AddDays(1);
 
@@ -245,6 +275,7 @@ public class PatiCoreService : IPatiCoreService
                         (!excludeAppointmentId.HasValue || a.Id != excludeAppointmentId.Value))
             .ToListAsync();
 
+        // saatler birbirine giriyor mu
         var overlapping = activeAppointments.FirstOrDefault(existing =>
         {
             var existingStart = existing.AppointmentDateTime;
@@ -308,16 +339,19 @@ public class PatiCoreService : IPatiCoreService
 
     public async Task<(bool Success, string Message)> CompleteAppointmentAsync(int appointmentId, string actorUserId, bool isAdmin, string examinationNote)
     {
-        if (string.IsNullOrWhiteSpace(examinationNote)) return (false, "Muayane notu boş bırakılamaz.");
+        if (string.IsNullOrWhiteSpace(examinationNote)) return (false, "Muayene notu boş bırakılamaz.");
 
         var appointment = await _context.Appointments.Include(a => a.Veterinarian).FirstOrDefaultAsync(a => a.Id == appointmentId);
 
         if (appointment == null) return (false, "Randevu kaydı bulunamadı.");
 
-        if (!isAdmin && appointment.Veterinarian?.UserId != actorUserId) return (false, "Bu randevuya muayane notu girme yetkiniz bulunmamaktadır.");
+        if (!isAdmin && appointment.Veterinarian?.UserId != actorUserId) return (false, "Bu randevuya muayene notu girme yetkiniz bulunmamaktadır.");
 
         if (appointment.Status != AppointmentStatus.Approved && appointment.Status != AppointmentStatus.Completed)
             return (false, "Yalnızca 'Onaylandı' veya 'Tamamlandı' durumundaki randevulara muayene notu girilebilir.");
+
+        if (appointment.AppointmentDateTime.Date > DateTime.Today)
+            return (false, "Günü gelmemiş bir randevu tamamlanamaz.");
 
         appointment.ExaminationNote = examinationNote.Trim();
         appointment.Status = AppointmentStatus.Completed;

@@ -27,7 +27,7 @@ public class PatiApiController : ControllerBase
         _patiCoreService = patiCoreService;
     }
 
-    // 1. GET /api/veterinarians?clinicId=1&specialization=Cerrahi
+    // örnek: /api/veterinarians?clinicId=1&specialization=Cerrahi
     [HttpGet("veterinarians")]
     [ProducesResponseType(typeof(List<VeterinarianDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetVeterinarians([FromQuery] int? clinicId, [FromQuery] string? specialization)
@@ -36,7 +36,7 @@ public class PatiApiController : ControllerBase
         return Ok(vets);
     }
 
-    // 2. GET /api/appointments/available?serviceId=1&date=2026-12-15&veterinarianId=1
+    // örnek: /api/appointments/available?serviceId=1&date=2026-12-15
     [HttpGet("appointments/available")]
     [ProducesResponseType(typeof(List<AvailableSlotDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -49,6 +49,10 @@ public class PatiApiController : ControllerBase
         if (serviceId <= 0)
             return BadRequest(new { message = "Geçerli bir 'serviceId' parametresi gönderilmelidir." });
 
+        // 9999-12-31 gibi tarihlerde hata veriyordu
+        if (date.Year < 2000 || date.Year > 2100)
+            return BadRequest(new { message = "Geçerli bir 'date' parametresi gönderilmelidir (YYYY-AA-GG)." });
+
         var serviceExists = await _context.Services.AnyAsync(s => s.Id == serviceId);
         if (!serviceExists)
             return NotFound(new { message = $"ID={serviceId} olan hizmet bulunamadı." });
@@ -57,7 +61,7 @@ public class PatiApiController : ControllerBase
         return Ok(slots);
     }
 
-    // 3. GET /api/pets/{petId}/vaccinations
+    // üye sadece kendi hayvanını görebilir, admin ve veteriner hepsini
     [HttpGet("pets/{petId:int}/vaccinations")]
     [Authorize]
     [ProducesResponseType(typeof(PetVaccinationReportDto), StatusCodes.Status200OK)]
@@ -77,7 +81,6 @@ public class PatiApiController : ControllerBase
         return Ok(report);
     }
 
-    // 4. GET /api/reports/service-revenue?clinicId=1
     [HttpGet("reports/service-revenue")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(List<ServiceRevenueReportDto>), StatusCodes.Status200OK)]
@@ -87,7 +90,6 @@ public class PatiApiController : ControllerBase
         return Ok(report);
     }
 
-    // 5. POST /api/appointments
     [HttpPost("appointments")]
     [Authorize(Roles = "Uye")]
     [ProducesResponseType(typeof(AppointmentCreatedDto), StatusCodes.Status201Created)]
@@ -97,13 +99,19 @@ public class PatiApiController : ControllerBase
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
+        // saat UTC gelirse (sonunda Z varsa) yerel saate çeviriyorum
+        var appointmentDateTime = request.AppointmentDateTime.Kind == DateTimeKind.Utc
+            ? request.AppointmentDateTime.ToLocalTime()
+            : request.AppointmentDateTime;
+        appointmentDateTime = DateTime.SpecifyKind(appointmentDateTime, DateTimeKind.Unspecified);
+
         var userId = _userManager.GetUserId(User)!;
         var result = await _patiCoreService.CreateAppointmentAsync(
             userId,
             request.PetId,
             request.VeterinarianId,
             request.ServiceId,
-            request.AppointmentDateTime);
+            appointmentDateTime);
 
         if (!result.Success || result.Appointment == null)
             return BadRequest(new { message = result.Message });

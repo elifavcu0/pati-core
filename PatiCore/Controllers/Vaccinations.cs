@@ -22,7 +22,7 @@ public class VaccinationsController : Controller
         _userManager = userManager;
     }
 
-    // READ: Kullanıcının tüm evcil hayvanlarına ait aşı takvimi
+    // petId gelirse sadece o hayvanın aşıları
     [HttpGet]
     public async Task<IActionResult> Index(int? petId)
     {
@@ -54,7 +54,6 @@ public class VaccinationsController : Controller
         return View(vaccinations);
     }
 
-    // CREATE (GET): Yeni aşı kaydı formu
     [HttpGet]
     public async Task<IActionResult> Create(int? petId)
     {
@@ -80,20 +79,24 @@ public class VaccinationsController : Controller
         });
     }
 
-    // CREATE (POST): Yeni aşı kaydını kaydet
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Vaccination vaccination)
+    public async Task<IActionResult> Create([Bind("PetId,VaccineName,AdministeredDate,NextDueDate,Notes")] Vaccination vaccination)
     {
         var userId = _userManager.GetUserId(User);
 
-        // Seçilen hayvanın gerçekten bu üyeye ait olduğunu doğrula
+        // başkasının hayvanına aşı eklenmesin
         var pet = await _context.Pets
             .FirstOrDefaultAsync(p => p.Id == vaccination.PetId && p.OwnerId == userId);
 
         if (pet == null)
         {
             return NotFound();
+        }
+
+        if (vaccination.AdministeredDate > DateOnly.FromDateTime(DateTime.Today))
+        {
+            ModelState.AddModelError("AdministeredDate", "Aşının yapıldığı tarih bugünden ileri bir tarih olamaz.");
         }
 
         if (vaccination.NextDueDate.HasValue && vaccination.NextDueDate.Value <= vaccination.AdministeredDate)
@@ -115,7 +118,6 @@ public class VaccinationsController : Controller
         return RedirectToAction("Details", "Pets", new { id = pet.Id });
     }
 
-    // UPDATE (GET): Aşı kaydı düzenleme formu (Sadece kendi hayvanının aşısı)
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -131,10 +133,9 @@ public class VaccinationsController : Controller
         return View(vaccination);
     }
 
-    // UPDATE (POST): Aşı kaydını güncelle
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Vaccination formModel)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,VaccineName,AdministeredDate,NextDueDate,Notes")] Vaccination formModel)
     {
         if (id != formModel.Id) return NotFound();
 
@@ -145,7 +146,11 @@ public class VaccinationsController : Controller
 
         if (existingVaccination == null) return NotFound();
 
-        // Edit (POST) içinde:
+        if (formModel.AdministeredDate > DateOnly.FromDateTime(DateTime.Today))
+        {
+            ModelState.AddModelError("AdministeredDate", "Aşının yapıldığı tarih bugünden ileri bir tarih olamaz.");
+        }
+
 if (formModel.NextDueDate.HasValue && formModel.NextDueDate.Value <= formModel.AdministeredDate)
 {
     ModelState.AddModelError("NextDueDate", "Bir sonraki doz tarihi, aşının yapıldığı tarihten en az 1 gün sonra olmalıdır.");
@@ -168,7 +173,6 @@ if (formModel.NextDueDate.HasValue && formModel.NextDueDate.Value <= formModel.A
         return RedirectToAction("Details", "Pets", new { id = existingVaccination.PetId });
     }
 
-    // DELETE (GET): Aşı silme onay ekranı
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -184,7 +188,6 @@ if (formModel.NextDueDate.HasValue && formModel.NextDueDate.Value <= formModel.A
         return View(vaccination);
     }
 
-    // DELETE (POST): Aşı kaydını sil
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
